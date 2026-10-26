@@ -373,23 +373,6 @@ class Main(newSchedStack):
         return self.stack.new_github_ssh_key.insert(display=True,
                                                    **inputargs)
 
-    def _set_github_token(self):
-        if self.stack.inputvars.get("github_token"):
-            self.stack.set_variable("github_token",
-                               self.stack.inputvars["github_token"],
-                               tags="tf_sensitive",
-                               types="str")
-        elif self.stack.inputvars.get("GITHUB_TOKEN"):
-            self.stack.set_variable("github_token",
-                                    self.stack.inputvars["GITHUB_TOKEN"],
-                                    tags="tf_sensitive",
-                                    types="str")
-        elif self.stack.inputvars.get("github_token_hash"):
-            self.stack.set_variable("github_token",
-                               self.stack.serialize(self.stack.inputvars["github_token_hash"], json=False),
-                               tags="tf_sensitive",
-                               types="str")
-
     # dup 3453254
     def _set_slack_webhook(self):
         """
@@ -415,7 +398,6 @@ class Main(newSchedStack):
                                     types="str")
 
     def _eval_inputvars(self):
-        self._set_github_token()
         self._set_slack_webhook()
 
         self.stack.set_variable("docker_token",
