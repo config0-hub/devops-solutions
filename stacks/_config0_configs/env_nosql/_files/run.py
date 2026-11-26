@@ -144,6 +144,16 @@ def run(stackargs):
                              types="str",
                              default="null")
 
+    # each names a key of the project's input variables that holds the login;
+    # only the names travel, mongodb_replica_ubuntu reads the values
+    stack.parse.add_optional(key="mongodb_username_key",
+                             types="str",
+                             default=None)
+
+    stack.parse.add_optional(key="mongodb_password_key",
+                             types="str",
+                             default=None)
+
     stack.parse.add_required(key="db_sg_id",
                              default="null")
 
@@ -240,10 +250,16 @@ def run(stackargs):
     if stack.eks_cluster_sg_id:
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id
 
-    if stack.get_attr("mongodb_username"):
+    # A key argument names the login in the project's input variables;
+    # when it is set, its plain login does not travel in the order.
+    if stack.get_attr("mongodb_username_key"):
+        arguments["mongodb_username_key"] = stack.mongodb_username_key
+    elif stack.get_attr("mongodb_username"):
         arguments["mongodb_username"] = stack.mongodb_username
 
-    if stack.get_attr("mongodb_password"):
+    if stack.get_attr("mongodb_password_key"):
+        arguments["mongodb_password_key"] = stack.mongodb_password_key
+    elif stack.get_attr("mongodb_password"):
         arguments["mongodb_password"] = stack.mongodb_password
 
     inputargs = {

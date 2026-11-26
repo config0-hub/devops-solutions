@@ -4,6 +4,8 @@
 This stack creates a complete three-tier environment in AWS, including networking infrastructure, an EKS cluster for application hosting, and a MongoDB replicaset for the database. It sets up networking, deploys a MongoDB cluster with the specified number of replica nodes, and creates an EKS Kubernetes cluster with configured node groups.
 Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_install); the legacy bastion host is intentionally not used.
 
+A chosen MongoDB admin login belongs in an input-variable set, not in `config0.yaml`: reference the set under this stack's `inputvars:` and name its keys in `mongodb_username_key` and `mongodb_password_key`.
+
 ## Variables
 
 ### Required Variables
@@ -17,7 +19,7 @@ Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_i
 | managed_tag_key | Tag key the SSM executor matches on | &nbsp; |
 | managed_tag_value | Tag value the SSM executor matches on | &nbsp; |
 | install_name | Name of the `ssm_ec2_exec_eventbridge_install` record the host orders run through | &nbsp; |
-| db_sg_id | Database security group ID | &nbsp; |
+| db_sg_id | Database security group ID | null |
 
 ### Optional Variables
 
@@ -33,7 +35,7 @@ Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_i
 | nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
 | nat_cidr_ingress_accept | Allowed CIDR blocks for NAT | 0.0.0.0/0 |
 | eks_cluster | EKS cluster name | null |
-| eks_cluster_version | Kubernetes version for EKS | 1.29 |
+| eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |
 | eks_node_role_arn | IAM role ARN for EKS nodes | null |
 | eks_node_max_capacity | Maximum EKS node count | 1 |
@@ -48,6 +50,8 @@ Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_i
 | mongodb_ami_owner | MongoDB AMI owner ID | null |
 | mongodb_username | MongoDB admin username | null |
 | mongodb_password | MongoDB admin password | null |
+| mongodb_username_key | Key of the project's input-variable set that holds the admin username; replaces `mongodb_username` | null |
+| mongodb_password_key | Key of the project's input-variable set that holds the admin password; replaces `mongodb_password` | null |
 | mongodb_instance_type | MongoDB compute instance type | t3.micro |
 | mongodb_disksize | MongoDB node disk size (GB) | 20 |
 | mongodb_volume_size | MongoDB data volume size (GB) | 100 |

@@ -4,6 +4,8 @@
 This stack deploys both a MongoDB replica set on EC2 instances and an Amazon EKS cluster in parallel. It configures all necessary resources for both services within the specified VPC.
 Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_install); the legacy bastion host is intentionally not used.
 
+A chosen MongoDB admin login belongs in an input-variable set, not in `config0.yaml`: reference the set under this stack's `inputvars:` and name its keys in `mongodb_username_key` and `mongodb_password_key`.
+
 ## Variables
 
 ### Required Variables
@@ -28,7 +30,7 @@ Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_i
 | public_subnet_ids | Public subnet IDs, used for the EKS control plane | null |
 | private_subnet_ids | Private subnet IDs, used for the EKS node group and the MongoDB members | null |
 | eks_cluster | EKS cluster name | null |
-| eks_cluster_version | Kubernetes version for EKS | 1.29 |
+| eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |
 | eks_node_role_arn | IAM role ARN for EKS nodes | null |
 | eks_node_max_capacity | Maximum EKS node count | 1 |
@@ -43,6 +45,8 @@ Server access goes through the regional SSM executor (ssm_ec2_exec_eventbridge_i
 | mongodb_ami_owner | MongoDB AMI owner ID | null |
 | mongodb_username | MongoDB admin username | null |
 | mongodb_password | MongoDB admin password | null |
+| mongodb_username_key | Key of the project's input-variable set that holds the admin username; replaces `mongodb_username` | null |
+| mongodb_password_key | Key of the project's input-variable set that holds the admin password; replaces `mongodb_password` | null |
 | mongodb_instance_type | MongoDB compute instance type | t3.micro |
 | mongodb_disksize | MongoDB node disk size (GB) | 20 |
 | mongodb_volume_size | MongoDB data volume size (GB) | 100 |
