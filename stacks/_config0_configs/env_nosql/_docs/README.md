@@ -43,7 +43,7 @@ A chosen MongoDB admin login belongs in an input-variable set, not in `config0.y
 | eks_node_desired_capacity | Desired EKS node count | 1 |
 | eks_node_disksize | Disk size for EKS nodes (GB) | 25 |
 | eks_node_instance_types | EC2 instance types for EKS nodes | ["t3.medium","t3.large"] |
-| eks_node_ami_type | AMI type for EKS nodes | AL2_x86_64 |
+| eks_node_ami_type | AMI type for EKS nodes | AL2023_x86_64_STANDARD |
 | mongodb_num_of_replicas | MongoDB replica count | 3 |
 | mongodb_ami | MongoDB node AMI ID | null |
 | mongodb_ami_filter | MongoDB AMI filter criteria | null |

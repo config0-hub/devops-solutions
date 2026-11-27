@@ -25,7 +25,7 @@ This stack deploys a combined infrastructure consisting of a Kafka cluster on EC
 | public_subnet_ids | Public subnet IDs | null |
 | private_subnet_ids | Private subnet IDs | null |
 | eks_cluster | EKS cluster name | null |
-| eks_cluster_version | Kubernetes version for EKS | 1.29 |
+| eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |
 | eks_node_role_arn | IAM role ARN for EKS nodes | null |
 | eks_node_max_capacity | Maximum EKS node count | 1 |
@@ -33,7 +33,7 @@ This stack deploys a combined infrastructure consisting of a Kafka cluster on EC
 | eks_node_desired_capacity | Desired EKS node count | 1 |
 | eks_node_disksize | Disk size for EKS nodes (GB) | 25 |
 | eks_node_instance_types | EC2 instance types for EKS nodes | ["t3.medium", "t3.large"] |
-| eks_node_ami_type | AMI type for EKS nodes | AL2_x86_64 |
+| eks_node_ami_type | AMI type for EKS nodes | AL2023_x86_64_STANDARD |
 | bastion_ami | Bastion host AMI ID | null |
 | bastion_ami_filter | Bastion AMI filter criteria | null |
 | bastion_ami_owner | Bastion AMI owner ID | null |

@@ -25,7 +25,7 @@ This stack creates a complete three-tier environment in AWS, including networkin
 | nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
 | nat_cidr_ingress_accept | Allowed CIDR blocks for NAT | 0.0.0.0/0 |
 | eks_cluster | EKS cluster name | null |
-| eks_cluster_version | Kubernetes version for EKS | 1.29 |
+| eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |
 | eks_node_role_arn | IAM role ARN for EKS nodes | null |
 | eks_node_max_capacity | Maximum EKS node count | 1 |
@@ -33,11 +33,11 @@ This stack creates a complete three-tier environment in AWS, including networkin
 | eks_node_desired_capacity | Desired EKS node count | 1 |
 | eks_node_disksize | Disk size for EKS nodes (GB) | 25 |
 | eks_node_instance_types | EC2 instance types for EKS nodes | ["t3.medium","t3.large"] |
-| eks_node_ami_type | AMI type for EKS nodes | AL2_x86_64 |
+| eks_node_ami_type | AMI type for EKS nodes | AL2023_x86_64_STANDARD |
 | db_name | Database name passed to aws_rds | `_random` |
 | db_allocated_storage | Configuration for db allocated storage | 30 |
 | db_engine | Configuration for db engine | MySQL |
-| db_engine_version | Configuration for db engine version | 8.0.35 |
+| db_engine_version | Configuration for db engine version | 8.0.46 |
 | db_instance_class | Configuration for db instance class | db.t3.micro |
 | db_multi_az | Configuration for db multi az | false |
 | db_storage_type | Configuration for db storage type | gp2 |

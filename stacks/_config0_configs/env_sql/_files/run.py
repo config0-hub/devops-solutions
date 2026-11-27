@@ -102,7 +102,7 @@ def run(stackargs):
                              types="list")
 
     stack.parse.add_optional(key="eks_node_ami_type",
-                             default="AL2_x86_64",
+                             default="AL2023_x86_64_STANDARD",
                              types="str")
 
     # rds

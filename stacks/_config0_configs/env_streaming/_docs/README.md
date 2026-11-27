@@ -10,9 +10,9 @@ This stack creates a three-tier environment with Kafka and EKS clusters on AWS. 
 |------|-------------|---------|
 | env_name | Configuration for env name | &nbsp; |
 | vpc_id | VPC network identifier | &nbsp; |
-| bastion_sg_id | Bastion host security group | &nbsp; |
-| bastion_subnet_ids | Subnets for bastion hosts | &nbsp; |
-| db_sg_id | Database security group ID | &nbsp; |
+| bastion_sg_id | Bastion host security group | null |
+| bastion_subnet_ids | Subnets for bastion hosts | null |
+| db_sg_id | Database security group ID | null |
 | install_name | Name of the `ssm_ec2_exec_eventbridge_install` record the host orders run through | &nbsp; |
 | kafka_num_of_zookeeper | ZooKeeper node count | 1 |
 | kafka_num_of_broker | Kafka broker count | 1 |
@@ -35,7 +35,7 @@ This stack creates a three-tier environment with Kafka and EKS clusters on AWS. 
 | nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
 | nat_cidr_ingress_accept | Allowed CIDR blocks for NAT | 0.0.0.0/0 |
 | eks_cluster | EKS cluster name | null |
-| eks_cluster_version | Kubernetes version for EKS | 1.29 |
+| eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |
 | eks_node_role_arn | IAM role ARN for EKS nodes | null |
 | eks_node_max_capacity | Maximum EKS node count | 1 |
@@ -43,7 +43,7 @@ This stack creates a three-tier environment with Kafka and EKS clusters on AWS. 
 | eks_node_desired_capacity | Desired EKS node count | 1 |
 | eks_node_disksize | Disk size for EKS nodes (GB) | 25 |
 | eks_node_instance_types | EC2 instance types for EKS nodes | ["t3.medium","t3.large"] |
-| eks_node_ami_type | AMI type for EKS nodes | AL2_x86_64 |
+| eks_node_ami_type | AMI type for EKS nodes | AL2023_x86_64_STANDARD |
 | bastion_ami | Bastion host AMI ID | null |
 | bastion_ami_filter | Bastion AMI filter criteria | null |
 | bastion_ami_owner | Bastion AMI owner ID | null |
