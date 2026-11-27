@@ -5,26 +5,7 @@ This stack configures a platform environment including networking, security grou
 
 ## Variables
 
-### Required
-| Name | Description | Default |
-|------|-------------|---------|
-| aws_default_region | Default AWS region | eu-west-1 |
-
-### Optional
-| Name | Description | Default |
-|------|-------------|---------|
-| cloud_tags_hash | Resource tags for cloud provider | &nbsp; |
-| labels_hash | Resource label in base64 | &nbsp; |
-| vpc_id | VPC network identifier | &nbsp; |
-| vpc_name | VPC network name | &nbsp; |
-| public_subnet_ids | Public subnet IDs | &nbsp; |
-| private_subnet_ids | Private subnet IDs | &nbsp; |
-| private_route_table_id | Private route table ID | &nbsp; |
-| db_sg_id | Database security group ID | &nbsp; |
-| bastion_sg_id | Bastion host security group | &nbsp; |
-| netvars_set_labels_hash | Labels in base64 for network variable set | &nbsp; |
-| netvars_set_arguments_hash | Arguments in base64 for network variable set | &nbsp; |
-| eks_node_role_arn | IAM role ARN for EKS nodes | &nbsp; |
+This platform declares no arguments.
 
 ## Region prerequisite: server-config
 

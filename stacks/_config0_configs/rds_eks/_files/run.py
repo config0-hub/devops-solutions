@@ -131,7 +131,6 @@ def run(stackargs):
 
     # initialize
     stack.init_variables()
-    stack.init_execgroups()
     stack.init_substacks()
 
     # we can do both rds and eks in parallel

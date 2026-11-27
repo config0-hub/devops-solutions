@@ -149,6 +149,10 @@ def run(stackargs):
     stack.init_variables()
     stack.init_substacks()
 
+    # eks
+    if not stack.get_attr("eks_cluster"):
+        stack.set_variable("eks_cluster", f'{stack.env_name}-eks')
+
     # configure network
     # Set up networking infrastructure including VPC, subnets, and routing
     arguments = {
@@ -172,15 +176,8 @@ def run(stackargs):
 
     stack.network.insert(display=True, **inputargs)
 
-    # configure kafka & eks
+    # configure rds & eks
     # Configure and deploy EKS cluster and associated resources
-    if not stack.get_attr("kafka"):
-        stack.set_variable("kafka", f'{stack.env_name}-kafka')
-
-    # eks
-    if not stack.get_attr("eks_cluster"):
-        stack.set_variable("eks_cluster", f'{stack.env_name}-eks')
-
     arguments = {
         "aws_default_region": stack.aws_default_region,
         "vpc_id": stack.vpc_id,
@@ -219,7 +216,7 @@ def run(stackargs):
     inputargs = {
         "arguments": arguments,
         "automation_phase": "infrastructure",
-        "human_description": f'create kafka/eks cluster "{stack.eks_cluster}"'
+        "human_description": f'create rds/eks cluster "{stack.eks_cluster}"'
     }
 
     stack.rds_eks.insert(display=True, **inputargs)

@@ -182,6 +182,11 @@ def run(stackargs):
     stack.init_substacks()
     stack.unset_parallel()
 
+    # eks
+    if not stack.get_attr("eks_cluster"):
+        stack.set_variable("eks_cluster",
+                           f'{stack.env_name}-eks')
+
     # configure network
     arguments = {
         "env_name": stack.env_name,
@@ -209,11 +214,6 @@ def run(stackargs):
     if not stack.get_attr("mongodb_cluster"):
         stack.set_variable("mongodb_cluster",
                            f'{stack.env_name}-mongodb')
-
-    # eks
-    if not stack.get_attr("eks_cluster"):
-        stack.set_variable("eks_cluster",
-                           f'{stack.env_name}-eks')
 
     arguments = {
         "env_name": stack.env_name,

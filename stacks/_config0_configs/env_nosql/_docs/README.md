@@ -19,6 +19,7 @@ A chosen MongoDB admin login belongs in an input-variable set, not in `config0.y
 | managed_tag_key | Tag key the SSM executor matches on | &nbsp; |
 | managed_tag_value | Tag value the SSM executor matches on | &nbsp; |
 | install_name | Name of the `ssm_ec2_exec_eventbridge_install` record the host orders run through | &nbsp; |
+| mongodb_num_of_replicas | MongoDB replica count | 3 |
 | db_sg_id | Database security group ID | null |
 
 ### Optional Variables
@@ -44,7 +45,6 @@ A chosen MongoDB admin login belongs in an input-variable set, not in `config0.y
 | eks_node_disksize | Disk size for EKS nodes (GB) | 25 |
 | eks_node_instance_types | EC2 instance types for EKS nodes | ["t3.medium","t3.large"] |
 | eks_node_ami_type | AMI type for EKS nodes | AL2023_x86_64_STANDARD |
-| mongodb_num_of_replicas | MongoDB replica count | 3 |
 | mongodb_ami | MongoDB node AMI ID | null |
 | mongodb_ami_filter | MongoDB AMI filter criteria | null |
 | mongodb_ami_owner | MongoDB AMI owner ID | null |

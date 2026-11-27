@@ -17,7 +17,7 @@ This stack configures an AWS SNS topic subscription that connects to a Lambda fu
 
 | Name | Description | Default |
 |------|------------|---------|
-| aws_default_region | Default AWS region | eu-west-1 |
+| aws_default_region | Default AWS region | us-east-1 |
 
 ## Dependencies
 

@@ -77,7 +77,6 @@ feature (CON-102).
 | bucket_acl | S3 bucket access permissions | private |
 | bucket_expire_days | Days until object expiration | 7 |
 | runtime | Lambda runtime environment | python3.11 |
-| lambda_layers | Lambda function layers | &nbsp; |
 
 ## Dependencies
 

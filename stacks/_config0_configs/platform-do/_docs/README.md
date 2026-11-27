@@ -5,17 +5,7 @@ This stack provides a controlled platform versioning for development environment
 
 ## Variables
 
-### Required
-| Name | Description | Default |
-|------|-------------|---------|
-| cloud_tags_hash | Resource tags for cloud provider | &nbsp; |
-
-### Optional
-| Name | Description | Default |
-|------|-------------|---------|
-| billing_tag | Configuration for billing tag | "eval-config0-2024" |
-| environment | Configuration for environment | "dev" |
-| purpose | Configuration for purpose | "eval-config0" |
+This platform declares no arguments.
 
 ## Dependencies
 
