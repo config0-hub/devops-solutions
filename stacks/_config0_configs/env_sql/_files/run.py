@@ -210,7 +210,7 @@ def run(stackargs):
     if stack.db_master_username:
         arguments["db_master_username"] = stack.db_master_username
 
-    if stack.eks_cluster_sg_id:
+    if stack.get_attr("eks_cluster_sg_id"):
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id
 
     inputargs = {

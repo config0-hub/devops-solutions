@@ -247,7 +247,7 @@ def run(stackargs):
         "eks_cluster": stack.eks_cluster
     }
 
-    if stack.eks_cluster_sg_id:
+    if stack.get_attr("eks_cluster_sg_id"):
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id
 
     # A key argument names the login in the project's input variables;

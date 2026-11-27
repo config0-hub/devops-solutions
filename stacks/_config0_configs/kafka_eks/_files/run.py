@@ -84,20 +84,17 @@ class Main(newSchedStack):
                                types="str")
 
         # Kafka
-        self.parse.add_required(key="bastion_sg_id",
-                               default="null")
+        self.parse.add_required(key="ssh_key_name",
+                               types="str")
 
-        self.parse.add_required(key="bastion_subnet_ids",
-                               default="null")
+        self.parse.add_required(key="instance_profile_name",
+                               types="str")
 
-        self.parse.add_optional(key="bastion_ami",
-                               default="null")
+        self.parse.add_required(key="managed_tag_key",
+                               types="str")
 
-        self.parse.add_optional(key="bastion_ami_filter",
-                               default="null")
-
-        self.parse.add_optional(key="bastion_ami_owner",
-                               default="null")
+        self.parse.add_required(key="managed_tag_value",
+                               types="str")
 
         self.parse.add_optional(key="kafka_ami",
                                types="str",
@@ -114,9 +111,10 @@ class Main(newSchedStack):
         self.parse.add_optional(key="kafka_ami_owner",
                                default="null")
 
+        # unset: kafka_on_ec2's instance_type default applies
         self.parse.add_optional(key="kafka_instance_type",
                                types="str",
-                               default="t3.micro")
+                               default=None)
 
         self.parse.add_optional(key="kafka_disksize",
                                types="int",
@@ -158,7 +156,6 @@ class Main(newSchedStack):
                                default="null")
 
         # Add substack
-        self.stack.add_substack("config0-hub:::config0_core::empty_stack")
         self.stack.add_substack("config0-hub:::kafka::kafka_on_ec2")
         self.stack.add_substack("config0-hub:::aws_eks::aws_eks")
 
@@ -177,19 +174,18 @@ class Main(newSchedStack):
         arguments = {
             "aws_default_region": self.stack.aws_default_region,
             "kafka_cluster": self.stack.kafka_cluster,
+            "vpc_id": self.stack.vpc_id,
             "install_name": self.stack.install_name,
-            "subnet_ids": self.stack.public_subnet_ids,
+            "subnet_ids": self.stack.private_subnet_ids,
             "cloud_tags_hash": self.stack.cloud_tags_hash,
             "ami": self.stack.kafka_ami,
             "ami_filter": self.stack.kafka_ami_filter,
             "ami_owner": self.stack.kafka_ami_owner,
-            "bastion_sg_id": self.stack.bastion_sg_id,
-            "bastion_subnet_ids": self.stack.bastion_subnet_ids,
-            "bastion_ami": self.stack.bastion_ami,
-            "bastion_ami_filter": self.stack.bastion_ami_filter,
-            "bastion_ami_owner": self.stack.bastion_ami_owner,
+            "ssh_key_name": self.stack.ssh_key_name,
+            "instance_profile_name": self.stack.instance_profile_name,
+            "managed_tag_key": self.stack.managed_tag_key,
+            "managed_tag_value": self.stack.managed_tag_value,
             "sg_id": self.stack.db_sg_id,
-            "instance_type": self.stack.kafka_instance_type,
             "num_of_zookeeper": self.stack.kafka_num_of_zookeeper,
             "num_of_broker": self.stack.kafka_num_of_broker,
             "num_of_schema_registry": self.stack.kafka_num_of_schema_registry,
@@ -200,6 +196,9 @@ class Main(newSchedStack):
             "disksize": self.stack.kafka_disksize,
             "publish_to_saas": True
         }
+
+        if self.stack.get_attr("kafka_instance_type"):
+            arguments["instance_type"] = self.stack.kafka_instance_type
 
         inputargs = {
             "arguments": arguments,
@@ -228,7 +227,7 @@ class Main(newSchedStack):
             "eks_cluster": self.stack.eks_cluster,
         }
 
-        if self.stack.eks_cluster_sg_id:
+        if self.stack.get_attr("eks_cluster_sg_id"):
             arguments["eks_cluster_sg_id"] = self.stack.eks_cluster_sg_id
 
         inputargs = {
@@ -257,7 +256,7 @@ class Main(newSchedStack):
     def schedule(self):
         sched = self.new_schedule()
         sched.job = "kafka_eks"
-        sched.archive.timeout = 2700
+        sched.archive.timeout = 7200
         sched.archive.timewait = 120
         sched.human_description = 'create kafka/eks'
         self.add_schedule()

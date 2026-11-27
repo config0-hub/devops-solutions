@@ -201,7 +201,6 @@ def run(stackargs):
 
     _env_network_values = {
         "vpc_id": "selector:::network_vars::vpc_id",
-        "vpc_name": "selector:::vpc_info::vpc_name",
         "private_route_table_id": "selector:::vpc_info::private_route_table_id",
         "public_subnet_ids": "selector:::network_vars::public_subnet_ids",
         "private_subnet_ids": "selector:::network_vars::private_subnet_ids",
@@ -244,12 +243,12 @@ def run(stackargs):
     env_nosql_arguments["values"].update(_env_network_values)
 
     # env streaming
+    # no bastion host either: the kafka nodes read the same server-config
+    # values as env_nosql's mongodb replicas.
     env_streaming_arguments = {
         "name": "env_streaming_arguments",
         "values": {
-            "bastion_sg_id": "selector:::sg_info::bastion_sg_id",
-            "bastion_subnet_ids": "selector:::vpc_info::public_subnet_ids",
-            "kafka_instance_type": "t3.micro"
+            **_server_config_values
         }
     }
 
@@ -259,6 +258,15 @@ def run(stackargs):
     # prerequisites as env_nosql, under this stack's own key names.
     mongodb_replica_arguments = {
         "name": "mongodb_replica_arguments",
+        "values": {
+            **_server_config_values
+        }
+    }
+
+    # kafka cluster, standalone catalogue child. same server-config
+    # prerequisites as mongodb_replica_on_ec2.
+    kafka_arguments = {
+        "name": "kafka_arguments",
         "values": {
             **_server_config_values
         }
@@ -526,14 +534,17 @@ def run(stackargs):
     stack.add_substack('config0-hub:::kafka::kafka_on_ec2',
                        arguments=[
                            aws_default_region_args,
-                           cloud_tags_hash
+                           cloud_tags_hash,
+                           kafka_arguments
                        ],
                        labels=[
                            general,
                            aws_cloud
                        ],
                        selectors=[
-                           network_vars
+                           network_vars,
+                           keypair_vars,
+                           install_vars
                        ],
                        inputvars=["infracost"])
 
@@ -645,6 +656,14 @@ def run(stackargs):
                        inputvars=["infracost"],
                        at_launch=["labels"])
 
+    # env_streaming reads the two server-config prerequisites too, so it stamps
+    # its own five forward references as env_nosql does, and keeps env_sql's
+    # purpose namespace.
+    env_streaming_selectors = deepcopy(env_selectors)
+    for selector in env_streaming_selectors:
+        selector["at_launch"] = {"labels": {"fields": {"_": {"insert": "*"}}}}
+    env_streaming_selectors += [keypair_vars, install_vars]
+
     stack.add_substack('config0-hub:::devops-solutions::env_streaming',
                        arguments=[
                            aws_default_region_args,
@@ -657,8 +676,8 @@ def run(stackargs):
                            env_general
                        ],
                        inputvars=["infracost"],
-                       selectors=env_selectors,
-                       at_launch=["labels", "selectors"])
+                       selectors=env_streaming_selectors,
+                       at_launch=["labels"])
 
     stack.init_substacks()
 

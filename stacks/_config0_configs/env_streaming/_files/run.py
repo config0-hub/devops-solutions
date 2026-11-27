@@ -105,20 +105,17 @@ def run(stackargs):
                              types="str")
 
     # kafka
-    stack.parse.add_required(key="bastion_sg_id",
-                             default="null")
+    stack.parse.add_required(key="ssh_key_name",
+                             types="str")
 
-    stack.parse.add_required(key="bastion_subnet_ids",
-                             default="null")
+    stack.parse.add_required(key="instance_profile_name",
+                             types="str")
 
-    stack.parse.add_optional(key="bastion_ami",
-                             default="null")
+    stack.parse.add_required(key="managed_tag_key",
+                             types="str")
 
-    stack.parse.add_optional(key="bastion_ami_filter",
-                             default="null")
-
-    stack.parse.add_optional(key="bastion_ami_owner",
-                             default="null")
+    stack.parse.add_required(key="managed_tag_value",
+                             types="str")
 
     stack.parse.add_optional(key="kafka_ami",
                              types="str",
@@ -135,9 +132,10 @@ def run(stackargs):
     stack.parse.add_optional(key="kafka_ami_owner",
                              default="null")
 
+    # unset: kafka_on_ec2's instance_type default applies
     stack.parse.add_optional(key="kafka_instance_type",
                              types="str",
-                             default="t3.micro")
+                             default=None)
 
     stack.parse.add_optional(key="kafka_disksize",
                              types="int",
@@ -186,6 +184,10 @@ def run(stackargs):
     stack.init_variables()
     stack.init_substacks()
 
+    # eks
+    if not stack.get_attr("eks_cluster"):
+        stack.set_variable("eks_cluster", f'{stack.env_name}-eks')
+
     # configure network
     arguments = {
         "env_name": stack.env_name,
@@ -209,12 +211,8 @@ def run(stackargs):
     stack.network.insert(display=True, **inputargs)
 
     # configure kafka & eks
-    if not stack.get_attr("kafka"):
-        stack.set_variable("kafka", f'{stack.env_name}-kafka')
-
-    # eks
-    if not stack.get_attr("eks_cluster"):
-        stack.set_variable("eks_cluster", f'{stack.env_name}-eks')
+    if not stack.get_attr("kafka_cluster"):
+        stack.set_variable("kafka_cluster", f'{stack.env_name}-kafka')
 
     arguments = {
         "aws_default_region": stack.aws_default_region,
@@ -222,17 +220,15 @@ def run(stackargs):
         "vpc_id": stack.vpc_id,
         "kafka_cluster": stack.kafka_cluster,
         "cloud_tags_hash": stack.cloud_tags_hash,
-        "ami": stack.kafka_ami,
-        "ami_filter": stack.kafka_ami_filter,
-        "ami_owner": stack.kafka_ami_owner,
-        "bastion_sg_id": stack.bastion_sg_id,
-        "bastion_subnet_ids": stack.bastion_subnet_ids,
-        "bastion_ami": stack.bastion_ami,
-        "bastion_ami_filter": stack.bastion_ami_filter,
-        "bastion_ami_owner": stack.bastion_ami_owner,
+        "kafka_ami": stack.kafka_ami,
+        "kafka_ami_filter": stack.kafka_ami_filter,
+        "kafka_ami_owner": stack.kafka_ami_owner,
+        "ssh_key_name": stack.ssh_key_name,
+        "instance_profile_name": stack.instance_profile_name,
+        "managed_tag_key": stack.managed_tag_key,
+        "managed_tag_value": stack.managed_tag_value,
         "install_name": stack.install_name,
         "db_sg_id": stack.db_sg_id,
-        "kafka_instance_type": stack.kafka_instance_type,
         "kafka_num_of_zookeeper": stack.kafka_num_of_zookeeper,
         "kafka_num_of_broker": stack.kafka_num_of_broker,
         "kafka_num_of_schema_registry": stack.kafka_num_of_schema_registry,
@@ -240,8 +236,7 @@ def run(stackargs):
         "kafka_num_of_rest": stack.kafka_num_of_rest,
         "kafka_num_of_ksql": stack.kafka_num_of_ksql,
         "kafka_num_of_control_center": stack.kafka_num_of_control_center,
-        "disksize": stack.kafka_disksize,
-        "publish_to_saas": True,
+        "kafka_disksize": stack.kafka_disksize,
         "public_subnet_ids": stack.public_subnet_ids,
         "private_subnet_ids": stack.private_subnet_ids,
         "eks_cluster_version": stack.eks_cluster_version,
@@ -255,8 +250,11 @@ def run(stackargs):
         "eks_cluster": stack.eks_cluster
     }
 
-    if stack.eks_cluster_sg_id:
+    if stack.get_attr("eks_cluster_sg_id"):
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id
+
+    if stack.get_attr("kafka_instance_type"):
+        arguments["kafka_instance_type"] = stack.kafka_instance_type
 
     inputargs = {
         "arguments": arguments,
