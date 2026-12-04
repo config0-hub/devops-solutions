@@ -16,6 +16,7 @@ This stack creates a complete AWS network infrastructure including a VPC, networ
 
 | Name | Description | Default |
 |------|-------------|---------|
+| eks_cluster | EKS cluster name for the VPC tags; defaults to `<env_name>-eks` when unset | null |
 | aws_default_region | Default AWS region | eu-west-1 |
 | cloud_tags_hash | Resource tags for cloud provider | &nbsp; |
 | vars_set_arguments_hash | Arguments hash used for variable set creation | &nbsp; |
@@ -24,7 +25,6 @@ This stack creates a complete AWS network infrastructure including a VPC, networ
 | public_subnet_ids | Public subnet IDs | &nbsp; |
 | private_route_table_id | Private route table ID | &nbsp; |
 | nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
-| nat_cidr_ingress_accept | Allowed CIDR blocks for NAT | 0.0.0.0/0 |
 
 ## Dependencies
 

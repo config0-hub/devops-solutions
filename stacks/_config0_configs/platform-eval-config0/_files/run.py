@@ -34,9 +34,6 @@ def run(stackargs):
     #####################################################
     # specific vars for platform
     #####################################################
-    # we use us-east-1 since most of our s3 buckets are here
-    # so for lambda functions and storing them. it's better
-    # to keep it for the evaluation and demo in this region
     aws_default_region = "eu-west-1"
 
     global_labels = {
@@ -242,31 +239,10 @@ def run(stackargs):
 
     env_nosql_arguments["values"].update(_env_network_values)
 
-    # env streaming
-    # no bastion host either: the kafka nodes read the same server-config
-    # values as env_nosql's mongodb replicas.
-    env_streaming_arguments = {
-        "name": "env_streaming_arguments",
-        "values": {
-            **_server_config_values
-        }
-    }
-
-    env_streaming_arguments["values"].update(_env_network_values)
-
     # mongodb replica set, standalone catalogue child. same server-config
     # prerequisites as env_nosql, under this stack's own key names.
     mongodb_replica_arguments = {
         "name": "mongodb_replica_arguments",
-        "values": {
-            **_server_config_values
-        }
-    }
-
-    # kafka cluster, standalone catalogue child. same server-config
-    # prerequisites as mongodb_replica_on_ec2.
-    kafka_arguments = {
-        "name": "kafka_arguments",
         "values": {
             **_server_config_values
         }
@@ -308,23 +284,6 @@ def run(stackargs):
 
     #####################################################
     # stack selectors
-    #####################################################
-
-    #####################################################
-    # not used very often
-    # kept here only for backwards compatibility/reference
-    #####################################################
-    # at_launch is only need for entire environments
-    # otherwise, the selectors will fail if not
-    # connected to the same project or launch instance
-    #_aws_base_network_values = {
-    #    "values": {
-    #        "matchLabels": {
-    #            **global_labels
-    #        }
-    #    },
-    #    "at_launch": _at_launch
-    #}
     #####################################################
 
     _aws_base_network_match = {
@@ -531,23 +490,6 @@ def run(stackargs):
                        ],
                        inputvars=["infracost"])
 
-    stack.add_substack('config0-hub:::kafka::kafka_on_ec2',
-                       arguments=[
-                           aws_default_region_args,
-                           cloud_tags_hash,
-                           kafka_arguments
-                       ],
-                       labels=[
-                           general,
-                           aws_cloud
-                       ],
-                       selectors=[
-                           network_vars,
-                           keypair_vars,
-                           install_vars
-                       ],
-                       inputvars=["infracost"])
-
     # aws kubernetes
     stack.add_substack('config0-hub:::aws_eks::aws_eks',
                        arguments=[
@@ -654,29 +596,6 @@ def run(stackargs):
                        ],
                        selectors=env_nosql_selectors,
                        inputvars=["infracost"],
-                       at_launch=["labels"])
-
-    # env_streaming reads the two server-config prerequisites too, so it stamps
-    # its own five forward references as env_nosql does, and keeps env_sql's
-    # purpose namespace.
-    env_streaming_selectors = deepcopy(env_selectors)
-    for selector in env_streaming_selectors:
-        selector["at_launch"] = {"labels": {"fields": {"_": {"insert": "*"}}}}
-    env_streaming_selectors += [keypair_vars, install_vars]
-
-    stack.add_substack('config0-hub:::devops-solutions::env_streaming',
-                       arguments=[
-                           aws_default_region_args,
-                           env_cloud_tags_hash,
-                           env_streaming_arguments,
-                           netvars_set_arguments_hash,
-                           env_netvars_set_labels_hash
-                       ],
-                       labels=[
-                           env_general
-                       ],
-                       inputvars=["infracost"],
-                       selectors=env_streaming_selectors,
                        at_launch=["labels"])
 
     stack.init_substacks()

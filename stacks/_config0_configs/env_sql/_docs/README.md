@@ -23,7 +23,6 @@ This stack creates a complete three-tier environment in AWS, including networkin
 | netvars_set_labels_hash | Labels in base64 that are inserted by the network variable set | null |
 | netvars_set_arguments_hash | Arguments in base64 that are inserted by the network variable set | null |
 | nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
-| nat_cidr_ingress_accept | Allowed CIDR blocks for NAT | 0.0.0.0/0 |
 | eks_cluster | EKS cluster name | null |
 | eks_cluster_version | Kubernetes version for EKS | 1.37 |
 | eks_cluster_sg_id | EKS cluster security group ID | null |

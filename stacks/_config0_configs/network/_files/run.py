@@ -36,6 +36,10 @@ class Main(newSchedStack):
         self.parse.add_required(key="env_name",
                                 types="str")
 
+        self.parse.add_optional(key="eks_cluster",
+                                default="null",
+                                types="str")
+
         # nat instance vars
         self.parse.add_optional(key="vpc_id",
                                 default="null",
@@ -51,10 +55,6 @@ class Main(newSchedStack):
         self.parse.add_optional(key="nat_instance_types",
                                 types="str",
                                 default="t3.nano,t3a.nano")
-
-        self.parse.add_optional(key="nat_cidr_ingress_accept",
-                                types="str",
-                                default="0.0.0.0/0")
 
         # add substack
         self.stack.add_substack("config0-hub:::aws_networking::aws_vpc_simple")
@@ -142,7 +142,7 @@ class Main(newSchedStack):
         else:
             arguments["labels_hash"] = self._set_cloud_tag_hash()
 
-        human_description = f'Create network_vars_set "{self.stack.network_vars_set}"'
+        human_description = f'Create network_vars_set "{self._get_vars_set()}"'
 
         inputargs = {
             "arguments": arguments,
@@ -164,7 +164,6 @@ class Main(newSchedStack):
         arguments = {
             "cloud_tags_hash": self._set_cloud_tag_hash(),
             "service_name": self.stack.env_name,
-            "cidr_ingress_accept": self.stack.nat_cidr_ingress_accept,
             "instance_types": self.stack.nat_instance_types,
             "public_subnet_ids": self.stack.public_subnet_ids,
             "private_route_table_id": self.stack.private_route_table_id,

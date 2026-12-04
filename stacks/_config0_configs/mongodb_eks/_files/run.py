@@ -171,7 +171,6 @@ def run(stackargs):
     arguments = {
         "aws_default_region": stack.aws_default_region,
         "mongodb_cluster": stack.mongodb_cluster,
-        "vpc_id": stack.vpc_id,
         "subnet_ids": stack.private_subnet_ids,
         "install_name": stack.install_name,
         "cloud_tags_hash": stack.cloud_tags_hash,

@@ -141,9 +141,6 @@ class Main(newSchedStack):
 
         self.stack.init_substacks()
 
-    def _setup_vars(self):
-        self.stack.init_variables()
-
     def _determine_suffix_id(self):
         """
         Determine the suffix ID for resource naming.
@@ -212,14 +209,11 @@ class Main(newSchedStack):
         Get the ECR repository URI.
 
         Returns:
-            str: The ECR repository URI if ecr_repo_name is set, None otherwise
+            str: The ECR repository URI
 
         Raises:
             Exception: If the ECR repository resource cannot be found
         """
-        if not self.stack.get_attr("ecr_repo_name"):
-            return
-
         return self.stack.get_resource(name=self.stack.ecr_repo_name,
                                       resource_type="ecr_repo",
                                       provider="aws",
@@ -250,7 +244,7 @@ class Main(newSchedStack):
         Returns:
             dict: Result of webhook creation
         """
-        self._setup_vars()
+        self.stack.init_variables()
         self.stack.verify_variables()
 
         _name = f"config0-codebuild-{self.stack.ci_environment}-{self.stack.codebuild_name}"
@@ -258,7 +252,6 @@ class Main(newSchedStack):
         _url = self._get_api_url()
 
         arguments = {
-            "aws_default_region": self.stack.aws_default_region,
             "repo": self.stack.git_repo,
             "secret": self.stack.secret,
             "name": _name,
@@ -281,7 +274,7 @@ class Main(newSchedStack):
         Returns:
             dict: Result of S3 bucket creation
         """
-        self._setup_vars()
+        self.stack.init_variables()
         self._eval_inputvars()
         self.stack.verify_variables()
         self.stack.set_parallel()
@@ -307,7 +300,7 @@ class Main(newSchedStack):
         Returns:
             dict: Result of webhook creation
         """
-        self._setup_vars()
+        self.stack.init_variables()
         self._eval_inputvars()
         self.stack.verify_variables()
         self._dynamodb()
@@ -420,7 +413,7 @@ class Main(newSchedStack):
         Returns:
             bool: True if successful
         """
-        self._setup_vars()
+        self.stack.init_variables()
         self.stack.verify_variables()
         self._eval_inputvars()
         self._set_ssm_keys()
@@ -564,29 +557,25 @@ class Main(newSchedStack):
 
         self._set_docker_items(item)
 
-        if self.stack.get_attr("sched_name"):
+        if self.stack.sched_name:
             item["sched_name"] = {"S": str(self.stack.sched_name)}
             item["job_name"] = {"S": str(self.stack.sched_name)}
 
-        if self.stack.get_attr("schedule_id"):
+        if self.stack.schedule_id:
             item["schedule_id"] = {"S": str(self.stack.schedule_id)}
 
         # The run's own project: a Stack built-in (CONFIG0_PROJECT_ID), never
         # a declared argument - the runtime refuses that declaration.
         item["project_id"] = {"S": str(self.stack.project_id)}
 
-        if self.stack.get_attr("job_instance_id"):
+        if self.stack.job_instance_id:
             item["job_instance_id"] = {"S": str(self.stack.job_instance_id)}
 
-        if self.stack.get_attr("cluster"):
+        if self.stack.cluster:
             item["cluster"] = {"S": str(self.stack.cluster)}
             item["project"] = {"S": str(self.stack.cluster)}
 
-        # REF: revisit 54324345234535
         item["sched_type"] = {"S": "build"}
-
-        if self.stack.get_attr("sched_type") != "build":
-            self.stack.logger.warn('sched_type should be build - overide ci/commit UI display')
 
         return self.stack.serialize(item, json=False)
 
@@ -639,7 +628,7 @@ class Main(newSchedStack):
         Returns:
             dict: Result of CodeBuild project creation
         """
-        self._setup_vars()
+        self.stack.init_variables()
         self.stack.verify_variables()
         self._eval_inputvars()
         self._set_ssm_keys()
@@ -656,6 +645,11 @@ class Main(newSchedStack):
 
         arguments = {
             "docker_registry": self.stack.docker_registry,
+            "privileged_mode": str(self.stack.privileged_mode).lower(),
+            "image_type": self.stack.image_type,
+            "build_image": self.stack.build_image,
+            "build_timeout": str(self.stack.build_timeout),
+            "compute_type": self.stack.compute_type,
             "ssm_params_hash": self.stack.serialize(ssm_params, json=False),
             "codebuild_env_vars_hash": self.stack.serialize(codebuild_env_vars, json=False),
             "aws_default_region": self.stack.aws_default_region,
@@ -709,7 +703,6 @@ class Main(newSchedStack):
         self.add_job("connect_repo")
         self.add_job("ssm")
         self.add_job("codebuild")
-        # self.add_job("webhook")
 
         return self.finalize_jobs()
 

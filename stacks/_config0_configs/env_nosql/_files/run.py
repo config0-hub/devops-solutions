@@ -59,10 +59,6 @@ def run(stackargs):
                              types="str",
                              default="t3.nano,t3a.nano")
 
-    stack.parse.add_optional(key="nat_cidr_ingress_accept",
-                             types="str",
-                             default="0.0.0.0/0")
-
     # eks
     stack.parse.add_optional(key="eks_cluster",
                              default="null",
@@ -190,6 +186,7 @@ def run(stackargs):
     # configure network
     arguments = {
         "env_name": stack.env_name,
+        "eks_cluster": stack.eks_cluster,
         "cloud_tags_hash": stack.cloud_tags_hash,
         "aws_default_region": stack.aws_default_region,
         "vars_set_labels_hash": stack.netvars_set_labels_hash,
@@ -197,8 +194,7 @@ def run(stackargs):
         "vpc_id": stack.vpc_id,
         "public_subnet_ids": stack.public_subnet_ids,
         "private_route_table_id": stack.private_route_table_id,
-        "nat_instance_types": stack.nat_instance_types,
-        "nat_cidr_ingress_accept": stack.nat_cidr_ingress_accept
+        "nat_instance_types": stack.nat_instance_types
     }
 
     inputargs = {

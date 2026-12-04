@@ -440,14 +440,12 @@ class Main(newSchedStack):
         # Create webhook processing lambda
         lambda_name = f"{self.stack.ci_environment}-process-webhook"
         handler = "app_webhook.handler"
-        s3_key = f"{lambda_name}.zip"
 
         arguments = base_arguments.copy()
         arguments.update({
             "lambda_env_vars_hash": webhook_env_vars_hash,   # this is special for the processing of the webhook
             "lambda_name": lambda_name,
             "handler": handler,
-            "s3_key": s3_key,
             "config0_lambda_execgroup_name": self.stack.lambda_codebuild_ci.name
         })
 
@@ -475,7 +473,6 @@ class Main(newSchedStack):
             arguments.update({
                 "lambda_name": lambda_name,
                 "handler": params[0],
-                "s3_key": f"{lambda_name}.zip",
                 "config0_lambda_execgroup_name": params[1]
             })
 
@@ -548,12 +545,10 @@ class Main(newSchedStack):
 
         lambda_name = f"{self.stack.ci_environment}-lambda_trigger_stepf"
         handler = "app.handler"
-        s3_key = f"{lambda_name}.zip"
 
         arguments.update({
             "lambda_name": lambda_name,
             "handler": handler,
-            "s3_key": s3_key,
             "config0_lambda_execgroup_name": self.stack.lambda_trigger_stepf.name
         })
 
