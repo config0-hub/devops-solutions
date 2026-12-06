@@ -425,6 +425,11 @@ class Main(newSchedStack):
         policy_template_hash = self._get_policy_template_hash()
         base_env_vars_hash, webhook_env_vars_hash = self._get_env_vars_lambda_hashes()
 
+        # The Lambda build child's own locks do not name this parent's
+        # execgroup, so pass the locked full-form FQN, not the authored name.
+        codebuild_ci_execgroup = self.stack.get_locked_asset(
+            execgroup=self.stack.lambda_codebuild_ci.name)
+
         base_arguments = {
             "s3_bucket": s3_bucket,
             "runtime": self.stack.runtime,
@@ -446,7 +451,7 @@ class Main(newSchedStack):
             "lambda_env_vars_hash": webhook_env_vars_hash,   # this is special for the processing of the webhook
             "lambda_name": lambda_name,
             "handler": handler,
-            "config0_lambda_execgroup_name": self.stack.lambda_codebuild_ci.name
+            "config0_lambda_execgroup_name": codebuild_ci_execgroup
         })
 
         human_description = f"Create lambda function {lambda_name}"
@@ -461,11 +466,11 @@ class Main(newSchedStack):
         # Create other lambda functions
         lambda_params = {
             f"{self.stack.ci_environment}-trigger-codebuild": ["app_codebuild.handler",
-                                                              self.stack.lambda_codebuild_ci.name],
+                                                              codebuild_ci_execgroup],
             f"{self.stack.ci_environment}-pkgcode-to-s3": ["app_s3.handler",
-                                                          self.stack.lambda_codebuild_ci.name],
+                                                          codebuild_ci_execgroup],
             f"{self.stack.ci_environment}-check-codebuild": ["app_check_build.handler",
-                                                            self.stack.lambda_codebuild_ci.name]
+                                                            codebuild_ci_execgroup]
         }
 
         for lambda_name, params in lambda_params.items():
@@ -549,7 +554,8 @@ class Main(newSchedStack):
         arguments.update({
             "lambda_name": lambda_name,
             "handler": handler,
-            "config0_lambda_execgroup_name": self.stack.lambda_trigger_stepf.name
+            "config0_lambda_execgroup_name": self.stack.get_locked_asset(
+                execgroup=self.stack.lambda_trigger_stepf.name)
         })
 
         human_description = f"Create lambda function {lambda_name}"
