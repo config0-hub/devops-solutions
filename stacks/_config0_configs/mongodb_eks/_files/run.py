@@ -175,9 +175,6 @@ def run(stackargs):
         "install_name": stack.install_name,
         "cloud_tags_hash": stack.cloud_tags_hash,
         "num_of_replicas": stack.mongodb_num_of_replicas,
-        "ami": stack.mongodb_ami,
-        "ami_filter": stack.mongodb_ami_filter,
-        "ami_owner": stack.mongodb_ami_owner,
         "ssh_key_name": stack.ssh_key_name,
         "instance_profile_name": stack.instance_profile_name,
         "managed_tag_key": stack.managed_tag_key,
@@ -188,6 +185,17 @@ def run(stackargs):
         "volume_size": stack.mongodb_volume_size,
         "publish_to_saas": True
     }
+
+    # An unset image choice is not handed down, so the child's pinned
+    # ami_filter and ami_owner apply.
+    if stack.get_attr("mongodb_ami"):
+        arguments["ami"] = stack.mongodb_ami
+
+    if stack.get_attr("mongodb_ami_filter"):
+        arguments["ami_filter"] = stack.mongodb_ami_filter
+
+    if stack.get_attr("mongodb_ami_owner"):
+        arguments["ami_owner"] = stack.mongodb_ami_owner
 
     # A key argument names the login in the project's input variables;
     # when it is set, its plain login does not travel in the order.
