@@ -24,7 +24,7 @@ This stack creates an AWS RDS database instance and an EKS cluster in parallel. 
 | db_name | Database name passed to aws_rds | `_random` |
 | db_allocated_storage | Configuration for db allocated storage | 30 |
 | db_engine | Configuration for db engine | MySQL |
-| db_engine_version | Configuration for db engine version | 8.0.46 |
+| db_engine_version | Configuration for db engine version | 9.7 |
 | db_instance_class | Configuration for db instance class | db.t3.micro |
 | db_multi_az | Configuration for db multi az | false |
 | db_storage_type | Configuration for db storage type | gp2 |

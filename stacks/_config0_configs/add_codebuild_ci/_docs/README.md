@@ -39,7 +39,7 @@ message.
 | trigger_id | Unique ID for the webhook trigger | "_random" |
 | privileged_mode | Enable privileged mode for Docker commands | "true" |
 | image_type | Container image type | "LINUX_CONTAINER" |
-| build_image | Build environment image | "aws/codebuild/standard:5.0" |
+| build_image | Build environment image | "aws/codebuild/standard:8.0" |
 | build_timeout | Build timeout in minutes | "444" |
 | compute_type | Compute resources for build | "BUILD_GENERAL1_SMALL" |
 | secret | Secret for webhook security | "_random" |

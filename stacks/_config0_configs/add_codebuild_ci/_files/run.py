@@ -70,7 +70,7 @@ class Main(newSchedStack):
 
         self.parse.add_optional(key="build_image",
                                 types="str",
-                                default="aws/codebuild/standard:5.0")
+                                default="aws/codebuild/standard:8.0")
 
         self.parse.add_optional(key="build_timeout",
                                 types="int",

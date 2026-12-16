@@ -211,7 +211,7 @@ def run(stackargs):
         "name": "env_sql_arguments",
         "values": {
             "db_engine": "MySQL",
-            "db_engine_version": "8.0.46"
+            "db_engine_version": "9.7"
         }
     }
 

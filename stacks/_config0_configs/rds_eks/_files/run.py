@@ -56,7 +56,7 @@ def run(stackargs):
                              types="str")
 
     stack.parse.add_optional(key="db_engine_version",
-                             default="8.0.46",
+                             default="9.7",
                              types="str")
 
     stack.parse.add_optional(key="db_instance_class",
