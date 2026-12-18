@@ -244,9 +244,6 @@ class Main(newSchedStack):
         Returns:
             dict: Result of webhook creation
         """
-        self.stack.init_variables()
-        self.stack.verify_variables()
-
         _name = f"config0-codebuild-{self.stack.ci_environment}-{self.stack.codebuild_name}"
 
         _url = self._get_api_url()
@@ -287,23 +284,19 @@ class Main(newSchedStack):
         return self._s3()
 
     def run_connect_repo(self):
-        """
-        Connect the repository to the CodeBuild project.
-
-        This method:
-        1. Initializes variables
-        2. Evaluates input variables
-        3. Verifies required variables
-        4. Sets up DynamoDB configuration
-        5. Creates GitHub webhook
-
-        Returns:
-            dict: Result of webhook creation
-        """
+        """Install the webhook only after a push can start a build."""
         self.stack.init_variables()
         self._eval_inputvars()
         self.stack.verify_variables()
+        self._set_ssm_keys()
+
+        # Settings and the buildspec only need the parameter names. Keep the
+        # webhook in this job so it uses the same trigger_id and secret.
+        self.stack.set_parallel()
         self._dynamodb()
+        self._ssm()
+        self._codebuild()
+        self.stack.unset_parallel()
         return self._webhook()
 
     def _add_ecr_repo(self):
@@ -398,26 +391,8 @@ class Main(newSchedStack):
                                 tags="tf_sensitive",
                                 types="str")
 
-    def run_ssm(self):
-        """
-        Configure AWS Systems Manager (SSM) parameters.
-
-        Stores sensitive information in SSM Parameter Store including:
-        - Docker token (if provided)
-        - Slack webhook URL (if provided)
-
-        The deploy key is not copied here: EC2 already keeps its private half
-        in SSM (see _get_ssh_key_ssm_path). With neither credential given the
-        job emits only its parallel anchor.
-
-        Returns:
-            bool: True if successful
-        """
-        self.stack.init_variables()
-        self.stack.verify_variables()
-        self._eval_inputvars()
-        self._set_ssm_keys()
-        self.stack.set_parallel()
+    def _ssm(self) -> None:
+        """Upload only the optional credentials. EC2 already stores the deploy key."""
 
         if self.stack.get_attr("docker_token"):
             arguments = {
@@ -448,8 +423,6 @@ class Main(newSchedStack):
             }
 
             self.stack.aws_ssm_param.insert(display=True, **inputargs)
-
-        return True
 
     def _get_s3_bucket(self):
         suffix_id = self._determine_suffix_id()
@@ -514,8 +487,6 @@ class Main(newSchedStack):
             str: Base64 encoded DynamoDB item
         """
         suffix_id = self._determine_suffix_id()
-        self._eval_inputvars()
-        self._set_ssm_keys()
 
         s3_bucket = self._get_s3_bucket()
         s3_bucket_tmp = f"{s3_bucket}-tmp"
@@ -615,7 +586,7 @@ class Main(newSchedStack):
 
         return self.stack.dynamodb.insert(display=True, **inputargs)
 
-    def run_codebuild(self):
+    def _codebuild(self) -> dict:
         """
         Create and configure the AWS CodeBuild project.
 
@@ -628,11 +599,6 @@ class Main(newSchedStack):
         Returns:
             dict: Result of CodeBuild project creation
         """
-        self.stack.init_variables()
-        self.stack.verify_variables()
-        self._eval_inputvars()
-        self._set_ssm_keys()
-
         ssm_params = {"SSH_KEY": self.stack.ssm_ssh_key}
 
         if self.stack.get_attr("ssm_docker_token"):
@@ -687,22 +653,8 @@ class Main(newSchedStack):
         return self.stack.aws_codebuild.insert(display=True, **inputargs)
 
     def run(self):
-        """
-        Execute the complete CodeBuild setup process.
-
-        This method orchestrates the entire setup by:
-        1. Adding setup jobs
-        2. Adding repository connection jobs
-        3. Adding SSM parameter configuration jobs
-        4. Adding CodeBuild project creation jobs
-
-        Returns:
-            dict: Results of all job executions
-        """
         self.add_job("setup")
         self.add_job("connect_repo")
-        self.add_job("ssm")
-        self.add_job("codebuild")
 
         return self.finalize_jobs()
 
@@ -719,23 +671,7 @@ class Main(newSchedStack):
         sched.job = "connect_repo"
         sched.archive.timeout = 1800
         sched.archive.timewait = 120
-        sched.human_description = "Add configurations to DynamoDb"
-        sched.on_success = ["ssm"]
-        self.add_schedule()
-
-        sched = self.new_schedule()
-        sched.job = "ssm"
-        sched.archive.timeout = 1800
-        sched.archive.timewait = 120
-        sched.human_description = "Upload credentials to ssm"
-        sched.on_success = ["codebuild"]
-        self.add_schedule()
-
-        sched = self.new_schedule()
-        sched.job = "codebuild"
-        sched.archive.timeout = 1800
-        sched.archive.timewait = 120
-        sched.human_description = "Create Codebuild Project"
+        sched.human_description = "Configure the CodeBuild project and connect the GitHub webhook"
         self.add_schedule()
 
         return self.get_schedules()

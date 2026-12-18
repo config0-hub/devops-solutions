@@ -5,8 +5,9 @@ This stack automates the setup of AWS CodeBuild CI/CD pipelines, including the n
 The deploy key is an EC2 key pair made by `new_github_ssh_key`: EC2 keeps the private half in SSM
 Parameter Store at `/ec2/keypair/<key_pair_id>`, and the `ssh_key_pair` row names that parameter in
 `private_key_ssm_path`. This stack hands the NAME to the Lambdas (settings row `ssm_ssh_key`) and to
-the CodeBuild project (buildspec `parameter-store` entry `SSH_KEY`); the `ssm` job uploads the
-optional Docker token and Slack webhook, never the key.
+the CodeBuild project (buildspec `parameter-store` entry `SSH_KEY`). The `connect_repo` job writes
+the settings, creates the project and uploads any Docker token and Slack webhook to SSM in parallel.
+It installs the GitHub webhook only after those orders finish.
 
 The `ci-shared-settings` row the `connect_repo` job writes carries what the Lambdas need to run a build:
 the repository and branch, the webhook secret, the deploy key's SSM parameter name, the buckets and the

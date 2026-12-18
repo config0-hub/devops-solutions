@@ -182,11 +182,11 @@ class Main(newSchedStack):
     def _get_log_policy(self):
         _statement = {
             "Action": [
-                "logs:CreateLogGroup",
                 "logs:CreateLogStream",
                 "logs:PutLogEvents"
             ],
-            "Resource": "arn:aws:logs:*:*:*",
+            "Resource": ("arn:aws:logs:${aws_default_region}:${aws_account_id}:log-group:"
+                         f"/aws/lambda/{self.stack.ci_environment}-*:*"),
             "Effect": "Allow"
         }
 
@@ -434,6 +434,7 @@ class Main(newSchedStack):
             "s3_bucket": s3_bucket,
             "runtime": self.stack.runtime,
             "policy_template_hash": policy_template_hash,
+            "manage_log_group": True,
             "lambda_env_vars_hash": base_env_vars_hash,
             "cloud_tags_hash": cloud_tags_hash,
             "aws_default_region": self.stack.aws_default_region
@@ -504,8 +505,10 @@ class Main(newSchedStack):
         # create s3 buckets
         self._s3(cloud_tags_hash)
 
-        # create dynamodb table
+        # The state machine references function ARNs by name. Only the
+        # trigger Lambda needs the installed state machine's ARN.
         self._dynamodb(cloud_tags_hash)
+        self._stepf(cloud_tags_hash)
 
         return True
 
@@ -514,13 +517,7 @@ class Main(newSchedStack):
         self.stack.verify_variables()
         cloud_tags_hash = self._set_cloud_tag_hash()
 
-        self.stack.unset_parallel()
-
-        # create lambda functions
         self._lambda(cloud_tags_hash)
-
-        # create step function after lambda funcs
-        self._stepf(cloud_tags_hash)
 
         return True
 
@@ -536,6 +533,7 @@ class Main(newSchedStack):
             "s3_bucket": s3_bucket,
             "runtime": self.stack.runtime,
             "policy_template_hash": self._get_stepf_policy_template_hash(),
+            "manage_log_group": True,
             "lambda_env_vars_hash": self.stack.serialize({
                 "DYNAMODB_TABLE_RUNS": "ci-shared-runs",
                 "DYNAMODB_TABLE_SETTINGS": "ci-shared-settings",
@@ -598,12 +596,14 @@ class Main(newSchedStack):
         self.stack.verify_variables()
 
         lambda_name = f"{self.stack.ci_environment}-check-codebuild"
+        trigger = f"{self.stack.ci_environment}-trigger-codebuild"
         topic_name = f"{self.stack.ci_environment}-codebuild-complete-trigger"
 
         cloud_tags_hash = self._set_cloud_tag_hash()
 
         arguments = {
             "lambda_name": lambda_name,
+            "initiator": f"{trigger}-lambda-role/{trigger}",
             "cloud_tags_hash": cloud_tags_hash,
             "topic_name": topic_name,
             "aws_default_region": self.stack.aws_default_region
@@ -632,16 +632,16 @@ class Main(newSchedStack):
         sched.job = "setup"
         sched.archive.timeout = 1800
         sched.archive.timewait = 120
-        sched.human_description = "Setup s3 and dynamodb"
-        sched.on_success = ["lambda_stepf"]
+        sched.human_description = "Create S3 buckets, DynamoDB tables and the state machine"
+        sched.on_success = ["lambda_stepf", "trigger_stepf"]
         self.add_schedule()
 
         sched = self.new_schedule()
         sched.job = "lambda_stepf"
         sched.archive.timeout = 1800
         sched.archive.timewait = 120
-        sched.human_description = "Setup lambdas and stepf"
-        sched.on_success = ["trigger_stepf"]
+        sched.human_description = "Create the CodeBuild CI Lambda functions"
+        sched.on_success = ["sns_subscription"]
         self.add_schedule()
 
         sched = self.new_schedule()
@@ -657,7 +657,6 @@ class Main(newSchedStack):
         sched.archive.timeout = 1200
         sched.archive.timewait = 120
         sched.human_description = "Create apigateway"
-        sched.on_success = ["sns_subscription"]
         self.add_schedule()
 
         sched = self.new_schedule()

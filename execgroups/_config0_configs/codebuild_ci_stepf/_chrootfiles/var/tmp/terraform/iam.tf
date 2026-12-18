@@ -23,6 +23,11 @@ resource "aws_iam_role_policy" "step_function_policy" {
     Version = "2012-10-17"
     Statement = [
       {
+        Action   = "dynamodb:GetItem"
+        Effect   = "Allow"
+        Resource = "arn:aws:dynamodb:${var.aws_default_region}:${data.aws_caller_identity.current.account_id}:table/ci-shared-runs"
+      },
+      {
         Action = [
           "lambda:InvokeFunction"
         ]

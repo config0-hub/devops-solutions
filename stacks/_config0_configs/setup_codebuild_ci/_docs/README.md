@@ -27,11 +27,11 @@ GitHub repository (hooked by add_codebuild_ci: github_webhook, secret = settings
             │                    execgroup aws::codebuild), no source, with COMMIT_HASH, S3_LOCATION (the
             │                    zip) and the registry variables as environment variables; the buildspec
             │                    is the project's inline one unless the repository ships its own buildspec.yml
-            └── CheckCodebuild  Lambda `<ci_environment>-check-codebuild`  (lambda_codebuild_ci, app_check_build.handler)
-                                 polls batch_get_builds, pulls the build log from the tmp bucket, closes the run row
-EventBridge rule "CodeBuild Build State Change" -> SNS topic `<ci_environment>-codebuild-complete-trigger`
-    (codebuild_complete_trigger / execgroup aws::codebuild_evntbrdg_sns_lambda)
-    -> the same `<ci_environment>-check-codebuild` Lambda, so a finished build also reaches that Lambda by event.
+            └── CheckCodebuild  reads build_status on the run row. If the row is still open at the build
+                                 deadline, CheckAtDeadline invokes check-codebuild with the build id.
+EventBridge selects terminal builds started by this environment's trigger-codebuild Lambda
+    -> SNS topic `<ci_environment>-codebuild-complete-trigger` (codebuild_complete_trigger)
+    -> Lambda `<ci_environment>-check-codebuild` reads the project's S3 log by build id and closes the run row.
 ```
 
 The repository is reached two ways, both set up by the stacks (no GitHub OIDC trust on the
