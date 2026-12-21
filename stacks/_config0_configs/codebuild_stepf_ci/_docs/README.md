@@ -1,7 +1,10 @@
-# AWS Step Function Stack
+# Step Functions state machine for CodeBuild
 
-## Description
-This stack creates an AWS Step Function using Terraform. It configures and deploys a Step Function workflow in AWS with the specified name in the designated AWS region.
+The stack creates `<ci_environment>-<step_function_name>` and its IAM role.
+The state machine calls the CI environment's Lambda functions to process a
+webhook, upload the source to S3 and start CodeBuild. It polls `ci-shared-runs`
+every 30 seconds and calls the status Lambda if the result is missing at the
+deadline. The run page shows `arn` and `role_arn`.
 
 ## Variables
 
@@ -9,14 +12,14 @@ This stack creates an AWS Step Function using Terraform. It configures and deplo
 
 | Name | Description | Default |
 |------|-------------|---------|
-| step_function_name | Step Function workflow name | &nbsp; |
-| ci_environment | The CI environment | &nbsp; |
+| step_function_name | Base name for the state machine, IAM role and policy | &nbsp; |
+| ci_environment | Prefix for the state machine and Lambda function names | &nbsp; |
 
 ### Optional
 
 | Name | Description | Default |
 |------|-------------|---------|
-| aws_default_region | Default AWS region | us-east-1 |
+| aws_default_region | Default AWS region | `us-east-1` |
 
 ## Dependencies
 
@@ -27,7 +30,8 @@ This stack creates an AWS Step Function using Terraform. It configures and deplo
 - [config0-hub:::devops-solutions::codebuild_ci_stepf](https://api-app.config0.com/web_api/v1.0/exec/groups/config0-hub/devops-solutions/codebuild_ci_stepf)
 
 ### Scripts
-None
+
+The execgroup calls `config0-hub:::terraform::resource_wrapper`.
 
 ## License
 <pre>

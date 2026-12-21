@@ -1,70 +1,55 @@
-# AWS Step Function CI/CD Pipeline
+# Step Functions workflow for CodeBuild
 
-This OpenTofu module creates a CI/CD pipeline implemented using AWS Step Functions to automate the process of triggering AWS CodeBuild projects from code repository webhooks.
-
-## Overview
-
-The pipeline consists of the following workflow:
-1. Process incoming webhooks from code repositories
-2. Package and upload code to S3
-3. Trigger CodeBuild projects
-4. Check CodeBuild execution status
+This module creates a state machine, an execution role and an inline IAM policy.
+The state machine processes a webhook, packages the source in S3 and starts a
+CodeBuild build. Each of those Lambda tasks must return `continue: true` for
+the workflow to proceed.
 
 ## Requirements
 
-- OpenTofu >= 1.8.8
-- AWS provider
-- AWS Lambda functions (referenced in the state machine)
+- OpenTofu or Terraform `>= 1.1.0` and `hashicorp/aws` `~> 5.0`
+- The `ci-shared-runs` DynamoDB table and the four Lambda functions below in the same account and region
 
 ## Usage
 
 ```hcl
 module "cicd_pipeline" {
-  source = "./modules/cicd-pipeline"
-  
-  # Optional customization
+  source             = "./modules/cicd-pipeline"
+  ci_environment     = "dev"
   aws_default_region = "us-east-1"
   step_function_name = "my-cicd-pipeline"
 }
 ```
 
-## Variables
+The example names the state machine `dev-my-cicd-pipeline`. The module also
+prefixes each Lambda name with `dev-`. The IAM role and policy use only
+`step_function_name` with the suffixes `-role` and `-policy`.
 
-| Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
-| aws_default_region | AWS region where resources will be deployed | string | "eu-west-1" | no |
-| step_function_name | Name of the AWS Step Function state machine | string | "apigw-codebuild-ci" | no |
-| process_webhook | Name of the Lambda function that processes webhooks | string | "process-webhook" | no |
-| pkgcode_to_s3 | Name of the Lambda function that packages code to S3 | string | "pkgcode-to-s3" | no |
-| check_codebuild | Name of the Lambda function that checks CodeBuild status | string | "check-codebuild" | no |
-| trigger_codebuild | Name of the Lambda function that triggers CodeBuild | string | "trigger-codebuild" | no |
-| cloud_tags | Additional tags as a map to apply to all resources | map(string) | {} | no |
+## Inputs
+
+| Name | Type | Purpose | Default |
+|------|------|---------|---------|
+| `ci_environment` | string | State machine and Lambda name prefix | Required |
+| `aws_default_region` | string | AWS region | `eu-west-1` |
+| `step_function_name` | string | State machine base name | `apigw-codebuild-ci` |
+| `process_webhook` | string | Lambda that processes repository events | `process-webhook` |
+| `pkgcode_to_s3` | string | Lambda that uploads source archives | `pkgcode-to-s3` |
+| `trigger_codebuild` | string | Lambda that starts the build | `trigger-codebuild` |
+| `check_codebuild` | string | Lambda that checks the build at its deadline | `check-codebuild` |
+| `cloud_tags` | map(string) | Default tags for AWS resources that support tagging | `{}` |
+
+## Build completion
+
+`CheckCodebuild` reads `build_status` from `ci-shared-runs` every 30 seconds
+using `run_id` as the row key. A value of `successful` ends the workflow.
+Any other recorded status leads to `BuildFailed`. If no status has arrived by
+`build_deadline`, `CheckAtDeadline` invokes the status Lambda with `build_id`.
+Only a `successful` response passes that check.
 
 ## Outputs
 
-| Name | Description |
-|------|-------------|
-| role_arn | ARN of the IAM role used by the Step Function state machine |
-| arn | ARN of the Step Function state machine |
-
-## Architecture
-
-The Step Function state machine implements the following workflow:
-
-1. **ProcessWebhook**: Processes incoming webhooks from code repositories
-2. **PkgCodeToS3**: Packages the code and uploads it to S3
-3. **TriggerCodebuild**: Starts the CodeBuild execution
-4. **CheckCodebuild**: Monitors the CodeBuild execution status
-
-Each step includes a choice state to determine whether to proceed to the next step or exit the workflow.
-
-## Prerequisites
-
-Before using this module, you need to have the following AWS Lambda functions created:
-- process-webhook
-- pkgcode-to-s3
-- trigger-codebuild
-- check-codebuild
+- `arn` identifies the state machine.
+- `role_arn` identifies its IAM execution role.
 
 ## License
 

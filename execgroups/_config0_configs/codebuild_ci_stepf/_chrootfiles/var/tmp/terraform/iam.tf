@@ -1,5 +1,6 @@
 resource "aws_iam_role" "default" {
   name = "${var.step_function_name}-role"
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -42,4 +43,3 @@ resource "aws_iam_role_policy" "step_function_policy" {
     ]
   })
 }
-

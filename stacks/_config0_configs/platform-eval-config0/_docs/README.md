@@ -1,7 +1,8 @@
-# AWS Platform Configuration
+# AWS and DigitalOcean evaluation catalogue
 
-## Description
-This stack configures a platform environment including networking, security groups, and various AWS services. It sets up infrastructure for development, evaluation, and deployment of applications in AWS and DigitalOcean cloud environments.
+`platform-eval-config0` registers child stacks and supplies their arguments,
+labels, selectors and input-variable sets. A project selects a child with
+`stack_alias` in `config0.yaml`. The catalogue itself creates no infrastructure.
 
 ## Variables
 
@@ -9,19 +10,16 @@ This platform declares no arguments.
 
 ## Region prerequisite: server-config
 
-`env_nosql` and `mongodb_replica_on_ec2` configure their
-hosts over the SSM executor - there is no bastion host. Both catalogue entries pre-set `ssh_key_name`,
-`instance_profile_name`, `managed_tag_key`, `managed_tag_value` and `install_name` off
-two selectors, `keypair_vars` (`resource_type: ssh_key_pair`) and `install_vars`
+`env_nosql` and `mongodb_replica_on_ec2` configure hosts through SSM.
+Both catalogue entries get `ssh_key_name`, `instance_profile_name`,
+`managed_tag_key`, `managed_tag_value` and `install_name` from two selectors, `keypair_vars` (`resource_type: ssh_key_pair`) and `install_vars`
 (`resource_type: ssm_ec2_exec_eventbridge_install`), both matching
 `purpose: server-configuration` plus `region: <aws_default_region>`.
 
-Those records come from the region's server-config install, run once per region. The
-platform pins `aws_default_region` (currently `eu-west-1`), so the **`server-euw1`
-install (`server-config-euw1/config0.yaml`) must already be present in the platform's
-region** before either child is launched - not the `ap-northeast-1` `server-config`
-install. Without it the two selectors match nothing and the launch fails on the required
-server-config arguments.
+Install `server-euw1` with `server-config-euw1/config0.yaml` before launching
+either child. The platform sets `aws_default_region` to `eu-west-1`. An install
+in `ap-northeast-1` will not match those selectors, so the launch will lack
+the required server-config arguments.
 
 ## Purpose namespaces
 
@@ -53,6 +51,7 @@ Every other child stays on `purpose: eval-config0`.
 - [config0-hub:::aws_storage::aws_rds](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/aws_rds)
 - [config0-hub:::mongodb::mongodb_replica_on_ec2](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/mongodb_replica_on_ec2)
 - [config0-hub:::aws_eks::aws_eks](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/aws_eks)
+- `config0-hub:::aws_eks::aws_eks2`
 - [config0-hub:::do::jenkins_on_do](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/jenkins_on_do)
 - [config0-hub:::do::doks](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/doks)
 - [config0-hub:::devops-solutions::env_sql](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/env_sql)

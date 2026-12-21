@@ -30,6 +30,7 @@ def run(stackargs):
                              types="str")
 
     stack.parse.add_optional(key="cloud_tags_hash",
+                             default="null",
                              types="str")
 
     stack.parse.add_optional(key="public_subnet_ids",

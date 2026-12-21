@@ -1,7 +1,9 @@
-# Platform Versioning Stack
+# DigitalOcean platform catalogue
 
-## Description
-This stack provides a controlled platform versioning for development environments with predefined governance rules. It sets up Jenkins and Kubernetes (DOKS) on DigitalOcean and defines which developer solutions can be launched with predefined variables to ensure governance and control.
+`platform-do` registers `jenkins_on_do` and `doks` as child stacks. Select a
+child with `stack_alias` in `config0.yaml`. The platform supplies `cloud_tags_hash`
+and the `general` and `do_cloud` labels. Registering the catalogue does not
+launch either child.
 
 ## Variables
 

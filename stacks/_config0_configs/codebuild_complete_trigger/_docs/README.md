@@ -1,8 +1,8 @@
-# AWS SNS Topic Subscription with Lambda
+# Route CodeBuild completion events to Lambda
 
-## Description
-
-This stack configures an AWS SNS topic subscription that connects to a Lambda function, enabling event-driven architectures. The infrastructure is created using Terraform through the Config0 platform.
+EventBridge sends matching CodeBuild events to an SNS topic. The topic
+invokes the subscribed Lambda function. The stack requests `sns_topic_arn`,
+`cloudwatch_arn` and `endpoint` for the run page.
 
 ## Variables
 
@@ -17,7 +17,8 @@ This stack configures an AWS SNS topic subscription that connects to a Lambda fu
 
 | Name | Description | Default |
 |------|------------|---------|
-| aws_default_region | Default AWS region | us-east-1 |
+| initiator | Match builds from this initiator and include `FAULT` and `TIMED_OUT` events. Without a filter, the rule excludes those two statuses. | `null` |
+| aws_default_region | AWS region for the event rule and topic | `us-east-1` |
 
 ## Dependencies
 

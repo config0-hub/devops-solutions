@@ -1,11 +1,14 @@
-# AWS CodeBuild CI/CD Setup
+# Connect a GitHub repository to CodeBuild
 
-This stack automates the setup of AWS CodeBuild CI/CD pipelines, including the necessary AWS resources like S3 buckets, ECR repositories, SSH keys, and GitHub webhooks.
+Run `setup_codebuild_ci` once for the CI environment. Then run `add_codebuild_ci`
+for each repository. The `setup` job creates the output bucket and deploy key. The CodeBuild module creates the cache bucket during `connect_repo`.
+Supply a GitHub token as an input variable for the deploy key and webhook. `github_ssh_upload` and `github_webhook` check `github_token`, `GITHUB_TOKEN`, then base64-encoded `github_token_hash`.
+Supply at least one of `ecr_repository_uri` and `ecr_repo_name`. With a name, `setup` calls `aws_ecr_repo` to reuse or create the repository. With a URI alone, it skips that step.
 
 The deploy key is an EC2 key pair made by `new_github_ssh_key`: EC2 keeps the private half in SSM
 Parameter Store at `/ec2/keypair/<key_pair_id>`, and the `ssh_key_pair` row names that parameter in
-`private_key_ssm_path`. This stack hands the NAME to the Lambdas (settings row `ssm_ssh_key`) and to
-the CodeBuild project (buildspec `parameter-store` entry `SSH_KEY`). The `connect_repo` job writes
+`private_key_ssm_path`. The stack passes the parameter name to Lambda in `ssm_ssh_key` and to
+CodeBuild in the buildspec's `parameter-store` entry `SSH_KEY`. The `connect_repo` job writes
 the settings, creates the project and uploads any Docker token and Slack webhook to SSM in parallel.
 It installs the GitHub webhook only after those orders finish.
 
@@ -21,7 +24,7 @@ message.
 
 | Name | Description | Default |
 |------|-------------|---------|
-| codebuild_name | CodeBuild project name | &nbsp; |
+| codebuild_name | CodeBuild project name without underscores | &nbsp; |
 | git_repo | GitHub repository name | &nbsp; |
 | git_url | Git repository URL | &nbsp; |
 | ci_environment | CI/CD environment name | &nbsp; |
@@ -36,25 +39,25 @@ message.
 | docker_repository_uri | Docker repository URI | &nbsp; |
 | docker_repo_name | Docker repository name | &nbsp; |
 | docker_username | Docker registry username | &nbsp; |
-| run_title | Title for the CodeBuild run | "codebuild_ci" |
-| trigger_id | Unique ID for the webhook trigger | "_random" |
-| privileged_mode | Enable privileged mode for Docker commands | "true" |
-| image_type | Container image type | "LINUX_CONTAINER" |
-| build_image | Build environment image | "aws/codebuild/standard:8.0" |
-| build_timeout | Build timeout in minutes | "444" |
-| compute_type | Compute resources for build | "BUILD_GENERAL1_SMALL" |
-| secret | Secret for webhook security | "_random" |
-| branch | Git branch name | "master" |
-| suffix_id | Unique suffix for resource names | &nbsp; |
-| suffix_length | Length of generated suffix | "4" |
-| docker_registry | Docker registry type | "ecr" |
+| run_title | Title for the CodeBuild run | `"codebuild_ci"` |
+| trigger_id | Unique ID for the webhook trigger | `"_random"` |
+| privileged_mode | Enable privileged mode for Docker commands | `"true"` |
+| image_type | Container image type | `"LINUX_CONTAINER"` |
+| build_image | Build environment image | `"aws/codebuild/standard:8.0"` |
+| build_timeout | Build timeout in minutes | `"444"` |
+| compute_type | Compute resources for build | `"BUILD_GENERAL1_SMALL"` |
+| secret | Secret for webhook security | `"_random"` |
+| branch | Git branch name | `"master"` |
+| suffix_id | Use the same `suffix_id` as `setup_codebuild_ci` | &nbsp; |
+| suffix_length | When `suffix_id` is unset, use the same `suffix_length` as `setup_codebuild_ci` | `"4"` |
+| docker_registry | Docker registry type | `"ecr"` |
 | cloud_tags_hash | Resource tags for cloud resources | &nbsp; |
-| bucket_acl | S3 bucket access permissions | "private" |
-| bucket_expire_days | Days until bucket objects expire | "1" |
-| subnet_ids | Subnet IDs for VPC configuration | None |
-| vpc_id | VPC ID for network configuration | None |
-| security_group_id | Security group ID | None |
-| aws_default_region | Default AWS region | "us-east-1" |
+| bucket_acl | S3 bucket access permissions | `"private"` |
+| bucket_expire_days | Days until bucket objects expire | `"1"` |
+| subnet_ids | Subnet IDs for VPC configuration | `None` |
+| vpc_id | VPC ID for network configuration | `None` |
+| security_group_id | Security group ID | `None` |
+| aws_default_region | Default AWS region | `"us-east-1"` |
 
 ## Dependencies
 
@@ -67,14 +70,6 @@ message.
 - [config0-hub:::aws_storage::aws_ssm_param](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/aws_ssm_param)
 - [config0-hub:::aws::aws_codebuild](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/aws_codebuild)
 - [config0-hub:::github::github_webhook](https://api-app.config0.com/web_api/v1.0/stacks/config0-hub/github_webhook)
-
-### Execgroups
-
-No execgroups were found in the current code.
-
-### Scripts
-
-No scripts were found in the current code.
 
 ## License
 <pre>

@@ -19,11 +19,9 @@ from config0_publisher.terraform import TFConstructor
 
 
 def run(stackargs):
-
-    # instantiate authoring stack
+    """Declare the Step Functions state machine for webhook-triggered builds."""
     stack = newStack(stackargs)
 
-    # Add default variables
     stack.parse.add_required(key="step_function_name",
                              tags="tfvar",
                              types="str")
@@ -37,14 +35,11 @@ def run(stackargs):
                              tags="tfvar,resource,db,tf_exec_env",
                              types="str")
 
-    # Add execgroup
-    stack.add_execgroup("config0-hub:::devops-solutions::codebuild_ci_stepf",
-                        "tf_execgroup")
-
-    # Add substack
+    stack.add_execgroup(
+        "config0-hub:::devops-solutions::codebuild_ci_stepf", "tf_execgroup"
+    )
     stack.add_substack('config0-hub:::config0_core::tf_executor')
 
-    # Initialize Variables in stack
     stack.init_variables()
     stack.init_execgroups()
     stack.init_substacks()
@@ -55,16 +50,14 @@ def run(stackargs):
                        resource_name=stack.step_function_name,
                        resource_type="step_function")
 
+    # Record the base name. Terraform prefixes the state machine with ci_environment.
     tf.include(values={
         "aws_default_region": stack.aws_default_region,
         "step_func": stack.step_function_name
     })
 
-    tf.output(keys=["role_arn",
-                    "arn"])
+    tf.output(keys=["role_arn", "arn"])
 
-    # finalize the tf_executor
-    stack.tf_executor.insert(display=True,
-                             **tf.get())
+    stack.tf_executor.insert(display=True, **tf.get())
 
     return stack.get_results()

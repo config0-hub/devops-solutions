@@ -63,6 +63,7 @@ resource "aws_sfn_state_machine" "sfn_state_machine" {
         Next    = "CheckCodebuild"
         Comment = "Wait to Check CodeBuild completion"
       }
+
       # SNS delivers completion to check-codebuild. Watch its result instead
       # of invoking the same Lambda again 30 seconds after each start.
       CheckCodebuild = {
@@ -96,6 +97,7 @@ resource "aws_sfn_state_machine" "sfn_state_machine" {
         ]
         Default = "WaitCodebuildCheck"
       }
+
       # EventBridge delivery is best effort. Keep the check at the existing
       # build deadline if the terminal event never closed the run.
       CheckAtDeadline = {
@@ -122,4 +124,3 @@ resource "aws_sfn_state_machine" "sfn_state_machine" {
     }
   })
 }
-

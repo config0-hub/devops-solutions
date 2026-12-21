@@ -19,11 +19,9 @@ from config0_publisher.terraform import TFConstructor
 
 
 def run(stackargs):
-
-    # instantiate authoring stack
+    """Route CodeBuild completion events through SNS to a Lambda function."""
     stack = newStack(stackargs)
 
-    # Add default variables
     stack.parse.add_required(key="topic_name",
                              tags="tfvar",
                              types="str")
@@ -41,14 +39,11 @@ def run(stackargs):
                              tags="tfvar,resource,db,tf_exec_env",
                              types="str")
 
-    # Add execgroup
-    stack.add_execgroup("config0-hub:::aws::codebuild_evntbrdg_sns_lambda",
-                        "tf_execgroup")
-
-    # Add substack
+    stack.add_execgroup(
+        "config0-hub:::aws::codebuild_evntbrdg_sns_lambda", "tf_execgroup"
+    )
     stack.add_substack('config0-hub:::config0_core::tf_executor')
 
-    # Initialize Variables in stack
     stack.init_variables()
     stack.init_execgroups()
     stack.init_substacks()
@@ -64,13 +59,8 @@ def run(stackargs):
         "topic_name": stack.topic_name,
     })
 
-    # the codebuild_evntbrdg_sns_lambda execgroup's output names
-    tf.output(keys=["sns_topic_arn",
-                    "cloudwatch_arn",
-                    "endpoint"])
+    tf.output(keys=["sns_topic_arn", "cloudwatch_arn", "endpoint"])
 
-    # finalize the tf_executor
-    stack.tf_executor.insert(display=True,
-                             **tf.get())
+    stack.tf_executor.insert(display=True, **tf.get())
 
     return stack.get_results()

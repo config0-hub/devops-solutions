@@ -1,8 +1,9 @@
-# AWS Network Infrastructure Stack
+# AWS VPC, network variable set and NAT instance
 
-## Description
-
-This stack creates a complete AWS network infrastructure including a VPC, network variables set, and NAT instance. It's designed to set up the networking foundation needed for cloud deployments in AWS environments.
+The stack creates `<env_name>-vpc`, records `<env_name>-network_vars_set`,
+then calls `aws_nat_inst_vpc`. The NAT instance job checks `vpc_id`,
+`public_subnet_ids` and `private_route_table_id` at run time. Although the
+stack declares these arguments as optional, that job fails if any is missing.
 
 ## Variables
 
@@ -10,21 +11,21 @@ This stack creates a complete AWS network infrastructure including a VPC, networ
 
 | Name | Description | Default |
 |------|-------------|---------|
-| env_name | Configuration for env name | &nbsp; |
+| env_name | Prefix for the VPC and network variable set names | &nbsp; |
 
 ### Optional Variables
 
 | Name | Description | Default |
 |------|-------------|---------|
-| eks_cluster | EKS cluster name for the VPC tags; defaults to `<env_name>-eks` when unset | null |
-| aws_default_region | Default AWS region | eu-west-1 |
+| eks_cluster | EKS cluster name for the VPC tags; defaults to `<env_name>-eks` when unset | `null` |
+| aws_default_region | Default AWS region | `eu-west-1` |
 | cloud_tags_hash | Resource tags for cloud provider | &nbsp; |
-| vars_set_arguments_hash | Arguments hash used for variable set creation | &nbsp; |
-| vars_set_labels_hash | Labels hash used for variable set creation | &nbsp; |
-| vpc_id | VPC network identifier | null |
+| vars_set_arguments_hash | Optional encoded arguments for `network_vars_set`. | &nbsp; |
+| vars_set_labels_hash | Encoded labels for `network_vars_set` | Cloud tags with `env_name` and `aws_default_region` |
+| vpc_id | VPC network identifier | `null` |
 | public_subnet_ids | Public subnet IDs | &nbsp; |
 | private_route_table_id | Private route table ID | &nbsp; |
-| nat_instance_types | NAT instance compute types | t3.nano,t3a.nano |
+| nat_instance_types | NAT instance compute types | `t3.nano,t3a.nano` |
 
 ## Dependencies
 

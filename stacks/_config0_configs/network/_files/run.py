@@ -28,6 +28,7 @@ class Main(newSchedStack):
                                 types="str")
 
         self.parse.add_optional(key="vars_set_arguments_hash",
+                                default=None,
                                 types="str")
 
         self.parse.add_optional(key="vars_set_labels_hash",
@@ -171,7 +172,7 @@ class Main(newSchedStack):
             "aws_default_region": self.stack.aws_default_region
         }
 
-        human_description = f'Create natgw "{self.stack.env_name}"'
+        human_description = f'Create NAT instance "{self.stack.env_name}"'
 
         inputargs = {
             "arguments": arguments,

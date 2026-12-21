@@ -1,13 +1,15 @@
-# AWS CI/CD Environment Stack
+# Set up shared CodeBuild resources
 
-## Description
-This stack sets up a complete CI/CD environment in AWS, including S3 buckets, DynamoDB tables, Lambda functions, Step Functions, API Gateway, and SNS subscriptions to create a serverless CI/CD pipeline.
+Run `setup_codebuild_ci` once for your CI environment. In the same AWS account and region, changing `ci_environment` does not give you separate `ci-shared-runs` and `ci-shared-settings` tables.
+Then run `add_codebuild_ci` once per GitHub repository. The first stack
+creates the shared build workflow. The second creates the CodeBuild project
+and connects its webhook.
 
 ## How a push becomes a build
 
-The install (`setup_codebuild_ci`) is run once per `ci_environment`. `add_codebuild_ci` is
-run once per repository. Nothing is hosted by the user: the chain below runs on API Gateway,
-Lambda, Step Functions and CodeBuild inside the user's AWS account.
+The Config0 resource name is `<ci_environment>-codebuild-stepf-ci`. The
+Terraform execgroup adds the environment prefix again for the AWS state
+machine name.
 
 ```text
 GitHub repository (hooked by add_codebuild_ci: github_webhook, secret = settings row "secret")
@@ -16,7 +18,7 @@ GitHub repository (hooked by add_codebuild_ci: github_webhook, secret = settings
         │   reads the trigger_id from the URL path, reads the webhook secret from the
         │   DynamoDB table `ci-shared-settings` (row _id = trigger_id), checks the HMAC,
         │   starts the Step Functions state machine, records the execution in `ci-shared-runs`
-        └── Step Functions `<ci_environment>-codebuild-stepf-ci` (codebuild_stepf_ci / execgroup codebuild_ci_stepf)
+        └── Step Functions `<ci_environment>-<ci_environment>-codebuild-stepf-ci` (codebuild_stepf_ci / execgroup codebuild_ci_stepf)
             ├── ProcessWebhook   Lambda `<ci_environment>-process-webhook`  (lambda_codebuild_ci, app_webhook.handler)
             │                    parses the GitHub/Bitbucket payload, checks the branch, writes the run row
             ├── PkgCodeToS3     Lambda `<ci_environment>-pkgcode-to-s3`    (lambda_codebuild_ci, app_s3.handler)
@@ -56,27 +58,20 @@ never copies the private half anywhere.
 
 A build's result stays in the user's account. The check-codebuild Lambda closes the run's row in the
 DynamoDB table `ci-shared-runs` with the build's status and, when `add_codebuild_ci` was given a Slack
-webhook, posts a Slack message (status, repository, commit hash, build id). The Lambdas do not post the
-result to Config0 (decided 2026-10-18, CON-101); a dashboard view of these runs is a possible later
-feature (CON-102).
+webhook, posts a Slack message (status, repository, commit hash, build id). The Lambda functions do not post the result to Config0.
 
 ## Variables
 
-### Required Variables
 | Name | Description | Default |
 |------|-------------|---------|
-| ci_environment | CI/CD environment name | config0-eval |
-
-### Optional Variables
-| Name | Description | Default |
-|------|-------------|---------|
-| suffix_id | Configuration for suffix id | &nbsp; |
-| suffix_length | Configuration for suffix length | 4 |
-| aws_default_region | Default AWS region | us-east-1 |
+| ci_environment | CI environment name without underscores | `config0-eval` |
+| suffix_id | Lowercase suffix for shared S3 bucket names | Derived from `ci_environment` |
+| suffix_length | Number of characters taken from the encoded environment name when `suffix_id` is absent | `4` |
+| aws_default_region | Default AWS region | `us-east-1` |
 | cloud_tags_hash | Resource tags for cloud provider | &nbsp; |
-| bucket_acl | S3 bucket access permissions | private |
-| bucket_expire_days | Days until object expiration | 7 |
-| runtime | Lambda runtime environment | python3.11 |
+| bucket_acl | S3 bucket access permissions | `private` |
+| bucket_expire_days | Days until object expiration | `7` |
+| runtime | Lambda runtime environment | `python3.11` |
 
 ## Dependencies
 
@@ -91,9 +86,6 @@ feature (CON-102).
 ### Execgroups
 - [config0-hub:::github::lambda_trigger_stepf](https://api-app.config0.com/web_api/v1.0/exec/groups/config0-hub/github/lambda_trigger_stepf)
 - [config0-hub:::github::lambda_codebuild_ci](https://api-app.config0.com/web_api/v1.0/exec/groups/config0-hub/github/lambda_codebuild_ci)
-
-### Scripts
-None identified in the provided code.
 
 ## License
 <pre>

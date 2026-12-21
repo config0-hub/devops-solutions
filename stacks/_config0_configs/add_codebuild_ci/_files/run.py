@@ -457,8 +457,7 @@ class Main(newSchedStack):
         if self.stack.get_attr("ecr_repo_name"):
             item["ecr_repo_name"] = {"S": str(self.stack.ecr_repo_name)}
         else:
-            repo_name = str(ecr_uri.split("/")[-1])
-            item["ecr_repo_name"] = {"S": str(repo_name)}
+            item["ecr_repo_name"] = {"S": ecr_uri.split("/", 1)[-1]}
 
         # if docker_repository_uri not set, we set to ecr_repository_uri
         if self.stack.get_attr("docker_repository_uri"):
@@ -469,9 +468,11 @@ class Main(newSchedStack):
 
         if self.stack.get_attr("docker_repo_name"):
             item["docker_repo_name"] = {"S": str(self.stack.docker_repo_name)}
+        elif self.stack.docker_registry == "dockerhub":
+            # The Docker Hub build adds docker_username before the repository name.
+            item["docker_repo_name"] = {"S": item["docker_repository_uri"]["S"].rsplit("/", 1)[-1]}
         else:
-            repo_name = str(item["docker_repository_uri"]["S"].split("/")[-1])
-            item["docker_repo_name"] = {"S": str(repo_name)}
+            item["docker_repo_name"] = {"S": item["docker_repository_uri"]["S"].split("/", 1)[-1]}
 
     def _get_dynamodb_item(self):
         """
