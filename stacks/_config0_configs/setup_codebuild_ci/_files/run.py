@@ -15,6 +15,9 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
+import os
+
+
 class Main(newSchedStack):
 
     def __init__(self, stackargs):
@@ -391,6 +394,7 @@ class Main(newSchedStack):
 
         _info = self.stack.get_resource(name=stepf_name,
                                        resource_type="step_function",
+                                       match={"aws_account_id": os.environ["TARGET_AWS_ACCOUNT"]},
                                        must_be_one=True)[0]
 
         return _info["arn"]
@@ -630,7 +634,7 @@ class Main(newSchedStack):
     def schedule(self):
         sched = self.new_schedule()
         sched.job = "setup"
-        sched.archive.timeout = 1800
+        sched.archive.run_timeout = 900
         sched.archive.timewait = 120
         sched.human_description = "Create S3 buckets, DynamoDB tables and the state machine"
         sched.on_success = ["lambda_stepf", "trigger_stepf"]
@@ -638,7 +642,7 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "lambda_stepf"
-        sched.archive.timeout = 1800
+        sched.archive.run_timeout = 1800
         sched.archive.timewait = 120
         sched.human_description = "Create the CodeBuild CI Lambda functions"
         sched.on_success = ["sns_subscription"]
@@ -646,7 +650,7 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "trigger_stepf"
-        sched.archive.timeout = 1200
+        sched.archive.run_timeout = 1800
         sched.archive.timewait = 120
         sched.human_description = "Create Lambda Trigger Step function"
         sched.on_success = ["apigw"]
@@ -654,14 +658,14 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "apigw"
-        sched.archive.timeout = 1200
+        sched.archive.run_timeout = 600
         sched.archive.timewait = 120
         sched.human_description = "Create apigateway"
         self.add_schedule()
 
         sched = self.new_schedule()
         sched.job = "sns_subscription"
-        sched.archive.timeout = 1200
+        sched.archive.run_timeout = 600
         sched.archive.timewait = 120
         sched.human_description = "Create Codebuild Complete Trigger"
         self.add_schedule()

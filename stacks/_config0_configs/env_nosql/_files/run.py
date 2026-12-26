@@ -19,6 +19,7 @@ def run(stackargs):
 
     # instantiate authoring stack
     stack = newStack(stackargs)
+    stack.archive.run_timeout = 4500
 
     # general
     stack.parse.add_optional(key="aws_default_region",
@@ -141,7 +142,7 @@ def run(stackargs):
                              types="str",
                              default="null")
 
-    # each names a key of the project's input variables that holds the login;
+    # each names a key of the run_definition's input variables that holds the login;
     # only the names travel, mongodb_replica_ubuntu reads the values
     stack.parse.add_optional(key="mongodb_username_key",
                              types="str",
@@ -247,7 +248,7 @@ def run(stackargs):
     if stack.get_attr("eks_cluster_sg_id"):
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id
 
-    # A key argument names the login in the project's input variables;
+    # A key argument names the login in the run_definition's input variables;
     # when it is set, its plain login does not travel in the order.
     if stack.get_attr("mongodb_username_key"):
         arguments["mongodb_username_key"] = stack.mongodb_username_key

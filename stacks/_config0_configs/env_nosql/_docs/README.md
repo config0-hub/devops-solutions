@@ -53,8 +53,8 @@ A chosen MongoDB admin login belongs in an input-variable set, not in `config0.y
 | mongodb_ami_owner | MongoDB AMI owner ID | `null` |
 | mongodb_username | MongoDB admin username | `null` |
 | mongodb_password | MongoDB admin password | `null` |
-| mongodb_username_key | Key of the project's input-variable set that holds the admin username; replaces `mongodb_username` | `null` |
-| mongodb_password_key | Key of the project's input-variable set that holds the admin password; replaces `mongodb_password` | `null` |
+| mongodb_username_key | Key of the run_definition's input-variable set that holds the admin username; replaces `mongodb_username` | `null` |
+| mongodb_password_key | Key of the run_definition's input-variable set that holds the admin password; replaces `mongodb_password` | `null` |
 | mongodb_instance_type | MongoDB compute instance type | `t3.micro` |
 | mongodb_disksize | MongoDB node disk size (GiB) | `20` |
 | mongodb_volume_size | MongoDB data volume size (GiB) | `100` |

@@ -19,6 +19,7 @@ def run(stackargs):
 
     # instantiate authoring stack
     stack = newStack(stackargs)
+    stack.archive.run_timeout = 3600
 
     # general
     stack.parse.add_optional(key="aws_default_region",
@@ -45,7 +46,7 @@ def run(stackargs):
                              types="str")
 
     stack.parse.add_optional(key="db_name",
-                             default="_random",
+                             default=None,
                              types="str")
 
     stack.parse.add_optional(key="db_allocated_storage",
@@ -145,7 +146,6 @@ def run(stackargs):
         "sg_id": stack.db_sg_id,
         "subnet_ids": stack.private_subnet_ids,
         "allocated_storage": stack.db_allocated_storage,
-        "db_name": stack.db_name,
         "engine": stack.db_engine,
         "engine_version": stack.db_engine_version,
         "instance_class": stack.db_instance_class,
@@ -161,6 +161,9 @@ def run(stackargs):
 
     if stack.db_master_username:
         arguments["rds_master_username"] = stack.db_master_username
+
+    if stack.db_name:
+        arguments["db_name"] = stack.db_name
 
     # None stays unset, so aws_rds keeps its own default. A False must reach
     # it too: tf_executor publishes outputs by default.

@@ -23,7 +23,7 @@ uses the public subnets.
 | cloud_tags_hash | Optional resource tags for the cloud provider. | `null` |
 | public_subnet_ids | Subnet IDs required by `aws_eks_cluster` | `null` |
 | private_subnet_ids | Subnet IDs required by `aws_rds` and passed to the EKS node group | `null` |
-| db_name | Database name passed to aws_rds | `_random` |
+| db_name | Database name passed to aws_rds. Unset, aws_rds derives it | `None` |
 | db_allocated_storage | RDS storage in GiB | `30` |
 | db_engine | Database engine | `MySQL` |
 | db_engine_version | Database engine version | `9.7` |

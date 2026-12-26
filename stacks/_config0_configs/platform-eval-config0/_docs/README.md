@@ -1,7 +1,7 @@
 # AWS and DigitalOcean evaluation catalogue
 
 `platform-eval-config0` registers child stacks and supplies their arguments,
-labels, selectors and input-variable sets. A project selects a child with
+labels, selectors and input-variable sets. A run_definition selects a child with
 `stack_alias` in `config0.yaml`. The catalogue itself creates no infrastructure.
 
 ## Variables
@@ -16,10 +16,8 @@ Both catalogue entries get `ssh_key_name`, `instance_profile_name`,
 (`resource_type: ssm_ec2_exec_eventbridge_install`), both matching
 `purpose: server-configuration` plus `region: <aws_default_region>`.
 
-Install `server-euw1` with `server-config-euw1/config0.yaml` before launching
-either child. The platform sets `aws_default_region` to `eu-west-1`. An install
-in `ap-northeast-1` will not match those selectors, so the launch will lack
-the required server-config arguments.
+Install `server-config/config0.yaml` in `ap-northeast-1` before launching
+either child. The catalogue uses the same Tokyo installation as story 09.
 
 ## Purpose namespaces
 

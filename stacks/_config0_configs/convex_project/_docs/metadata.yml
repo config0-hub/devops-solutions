@@ -1,0 +1,5 @@
+desc: Draft pending live validation. Create a Convex project and its production deployment.
+author: Gary Leong <gary@config0.com>
+license: GPL-3.0
+categories: [database, terraform]
+tags: [convex, deployment]

@@ -3,6 +3,9 @@
 Run `setup_codebuild_ci` once for the CI environment. Then run `add_codebuild_ci`
 for each repository. The `setup` job creates the output bucket and deploy key. The CodeBuild module creates the cache bucket during `connect_repo`.
 Supply a GitHub token as an input variable for the deploy key and webhook. `github_ssh_upload` and `github_webhook` check `github_token`, `GITHUB_TOKEN`, then base64-encoded `github_token_hash`.
+For Slack messages, supply the webhook address in base64 as the input variable
+`slack_webhook_b64` or `slack_webhook_hash`. A plain address under another key is ignored.
+For Docker Hub, supply the token as the input variable `docker_token`.
 Supply at least one of `ecr_repository_uri` and `ecr_repo_name`. With a name, `setup` calls `aws_ecr_repo` to reuse or create the repository. With a URI alone, it skips that step.
 
 The deploy key is an EC2 key pair made by `new_github_ssh_key`: EC2 keeps the private half in SSM
@@ -26,7 +29,7 @@ message.
 |------|-------------|---------|
 | codebuild_name | CodeBuild project name without underscores | &nbsp; |
 | git_repo | GitHub repository name | &nbsp; |
-| git_url | Git repository URL | &nbsp; |
+| git_url | SSH address of the repository, such as `git@github.com:<owner>/<repo>.git`. The deploy key works only over SSH | &nbsp; |
 | ci_environment | CI/CD environment name | &nbsp; |
 
 ### Optional Variables
@@ -54,7 +57,7 @@ message.
 | cloud_tags_hash | Resource tags for cloud resources | &nbsp; |
 | bucket_acl | S3 bucket access permissions | `"private"` |
 | bucket_expire_days | Days until bucket objects expire | `"1"` |
-| subnet_ids | Subnet IDs for VPC configuration | `None` |
+| subnet_ids | Subnet IDs for VPC configuration. Set `subnet_ids`, `vpc_id` and `security_group_id` together, or the project runs outside the VPC | `None` |
 | vpc_id | VPC ID for network configuration | `None` |
 | security_group_id | Security group ID | `None` |
 | aws_default_region | Default AWS region | `"us-east-1"` |

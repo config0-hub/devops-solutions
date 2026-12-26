@@ -19,6 +19,7 @@ def run(stackargs):
 
     # instantiate authoring stack
     stack = newStack(stackargs)
+    stack.archive.run_timeout = 4200
 
     # Parse and validate stack parameters
     # general
@@ -107,7 +108,7 @@ def run(stackargs):
                              types="str")
 
     stack.parse.add_optional(key="db_name",
-                             default="_random",
+                             default=None,
                              types="str")
 
     stack.parse.add_optional(key="db_allocated_storage",
@@ -184,7 +185,6 @@ def run(stackargs):
         "public_subnet_ids": stack.public_subnet_ids,
         "private_subnet_ids": stack.private_subnet_ids,
         "db_allocated_storage": stack.db_allocated_storage,
-        "db_name": stack.db_name,
         "db_engine": stack.db_engine,
         "db_engine_version": stack.db_engine_version,
         "db_instance_class": stack.db_instance_class,
@@ -206,6 +206,9 @@ def run(stackargs):
 
     if stack.db_master_username:
         arguments["db_master_username"] = stack.db_master_username
+
+    if stack.db_name:
+        arguments["db_name"] = stack.db_name
 
     if stack.get_attr("eks_cluster_sg_id"):
         arguments["eks_cluster_sg_id"] = stack.eks_cluster_sg_id

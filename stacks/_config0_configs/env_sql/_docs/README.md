@@ -34,7 +34,7 @@ RDS instance and an EKS cluster in parallel. The NAT instance job needs
 | eks_node_disksize | Disk size for EKS nodes (GiB) | `25` |
 | eks_node_instance_types | EC2 instance types for EKS nodes | `["t3.medium","t3.large"]` |
 | eks_node_ami_type | AMI type for EKS nodes | `AL2023_x86_64_STANDARD` |
-| db_name | Database name passed to aws_rds | `_random` |
+| db_name | Database name passed to aws_rds. Unset, aws_rds derives it | `None` |
 | db_allocated_storage | RDS storage in GiB | `30` |
 | db_engine | Database engine | `MySQL` |
 | db_engine_version | Database engine version | `9.7` |

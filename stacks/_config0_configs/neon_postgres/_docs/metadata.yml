@@ -1,0 +1,5 @@
+desc: Draft pending live validation. Create a managed PostgreSQL project in a Neon organization.
+author: Gary Leong <gary@config0.com>
+license: GPL-3.0
+categories: [database, terraform]
+tags: [neon, postgresql]

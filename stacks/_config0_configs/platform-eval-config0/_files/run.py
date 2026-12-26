@@ -34,7 +34,7 @@ def run(stackargs):
     #####################################################
     # specific vars for platform
     #####################################################
-    aws_default_region = "eu-west-1"
+    aws_default_region = "ap-northeast-1"
 
     global_labels = {
         "environment": "dev",
@@ -509,6 +509,7 @@ def run(stackargs):
     # aws kubernetes v2 (EKS with External DNS and ArgoCD)
     stack.add_substack('config0-hub:::aws_eks::aws_eks2',
                        arguments=[
+                           aws_default_region_args,
                            cloud_tags_hash
                        ],
                        labels=[
@@ -569,7 +570,7 @@ def run(stackargs):
                        at_launch=["labels", "selectors"])
 
     # env_nosql also reads the two server-config prerequisites, which match
-    # records that ALREADY exist and must NOT carry the launching project's
+    # records that ALREADY exist and must NOT carry the launching run_definition's
     # identity. at_launch=["labels", "selectors"] stamps EVERY selector on the
     # entry (scan_stacks/substack_catalogue.py:132-140 overwrites each one), so
     # this child declares at_launch=["labels"] and stamps its own five forward

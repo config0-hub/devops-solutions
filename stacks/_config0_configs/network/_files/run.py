@@ -127,7 +127,7 @@ class Main(newSchedStack):
         if self.stack.vars_set_arguments_hash:
             arguments["arguments_hash"] = self.stack.vars_set_arguments_hash
 
-        # Human decision 2026-09-12 (run williaumwu_gvrrsw, project envsql-track):
+        # Human decision 2026-09-12 (run williaumwu_gvrrsw, run_definition envsql-track):
         # "It doesn't mean that it's a necessary requirement, but we're going to
         # force it as a requirement. We're going to be very opinionated about
         # this because we don't want users making this mistake. It's very
@@ -193,7 +193,7 @@ class Main(newSchedStack):
     def schedule(self):
         sched = self.new_schedule()
         sched.job = "vpc"
-        sched.archive.timeout = 1800
+        sched.archive.run_timeout = 1800
         sched.archive.timewait = 120
         sched.human_description = "Creates vpc"
         sched.on_success = ["network_vars_set"]
@@ -201,7 +201,7 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "network_vars_set"
-        sched.archive.timeout = 900
+        sched.archive.run_timeout = 900
         sched.archive.timewait = 120
         sched.human_description = "Creates variable set"
         sched.on_success = ["nat_instance"]
@@ -209,7 +209,7 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "nat_instance"
-        sched.archive.timeout = 1200
+        sched.archive.run_timeout = 1200
         sched.archive.timewait = 120
         sched.human_description = 'Create nat instance'
         self.add_schedule()

@@ -171,7 +171,8 @@ class Main(newSchedStack):
         _lookup = {"must_be_one": True,
                   "resource_type": "apigateway_restapi_lambda",
                   "provider": "aws",
-                  "name": apigateway_name}
+                  "name": apigateway_name,
+                  "match": {"aws_account_id": os.environ["TARGET_AWS_ACCOUNT"]}}
 
         results = self.stack.get_resource(**_lookup)[0]
 
@@ -536,16 +537,16 @@ class Main(newSchedStack):
         if self.stack.schedule_id:
             item["schedule_id"] = {"S": str(self.stack.schedule_id)}
 
-        # The run's own project: a Stack built-in (CONFIG0_PROJECT_ID), never
+        # The run's own run_definition: a Stack built-in (CONFIG0_RUN_DEFINITION_ID), never
         # a declared argument - the runtime refuses that declaration.
-        item["project_id"] = {"S": str(self.stack.project_id)}
+        item["run_definition_id"] = {"S": str(self.stack.run_definition_id)}
 
         if self.stack.job_instance_id:
             item["job_instance_id"] = {"S": str(self.stack.job_instance_id)}
 
         if self.stack.cluster:
             item["cluster"] = {"S": str(self.stack.cluster)}
-            item["project"] = {"S": str(self.stack.cluster)}
+            item["run_definition"] = {"S": str(self.stack.cluster)}
 
         item["sched_type"] = {"S": "build"}
 
@@ -662,7 +663,7 @@ class Main(newSchedStack):
     def schedule(self):
         sched = self.new_schedule()
         sched.job = "setup"
-        sched.archive.timeout = 1800
+        sched.archive.run_timeout = 1800
         sched.archive.timewait = 120
         sched.human_description = "Setup Basic for Codebuild"
         sched.on_success = ["connect_repo"]
@@ -670,7 +671,7 @@ class Main(newSchedStack):
 
         sched = self.new_schedule()
         sched.job = "connect_repo"
-        sched.archive.timeout = 1800
+        sched.archive.run_timeout = 2700
         sched.archive.timewait = 120
         sched.human_description = "Configure the CodeBuild project and connect the GitHub webhook"
         self.add_schedule()
