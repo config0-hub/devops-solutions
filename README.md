@@ -1,14 +1,14 @@
-# Config0 DevOps stacks
+# Config0 DevOps workflows
 
 `setup_codebuild_ci` installs shared build resources. `add_codebuild_ci`
 connects a GitHub repository to that environment.
 
 `env_sql` and `env_nosql` combine AWS networking and EKS with RDS or MongoDB.
-`platform-eval-config0` and `platform-do` publish catalogues of child stacks.
+`platform-eval-config0` and `platform-do` publish catalogues of child workflows.
 
-[neon_postgres](stacks/_config0_configs/neon_postgres/_docs/README.md)
+[neon_postgres](workflows/_config0_configs/neon_postgres/_docs/README.md)
 creates a managed PostgreSQL project.
-[convex_project](stacks/_config0_configs/convex_project/_docs/README.md)
+[convex_project](workflows/_config0_configs/convex_project/_docs/README.md)
 creates a project and its default production deployment.
 
 ## Replay
@@ -50,7 +50,7 @@ Verify the live resources and check drift.
 
 During rotation update the run_definition input set, the hub parameter and
 the target SecureString identified by the resource's `ssm_name`.
-Remove Run Workflow needs that target copy. A stack Rerun refreshes it but
-also reapplies the stack inputs. Reconcile them with Git first. Verify
+Remove Run Workflow needs that target copy. A workflow Rerun refreshes it but
+also reapplies the workflow inputs. Reconcile them with Git first. Verify
 the new credentials before revoking the old ones. After removal, have
 the owner retire the hub parameter when no other folder needs it.
