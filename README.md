@@ -6,9 +6,9 @@ connects a GitHub repository to that environment.
 `env_sql` and `env_nosql` combine AWS networking and EKS with RDS or MongoDB.
 `platform-eval-config0` and `platform-do` publish catalogues of child workflows.
 
-[neon_postgres](workflows/_config0_configs/neon_postgres/_docs/README.md)
+[neon_postgres](config0/assets/_workflows/neon_postgres/_docs/README.md)
 creates a managed PostgreSQL project.
-[convex_project](workflows/_config0_configs/convex_project/_docs/README.md)
+[convex_project](config0/assets/_workflows/convex_project/_docs/README.md)
 creates a project and its default production deployment.
 
 ## Replay
