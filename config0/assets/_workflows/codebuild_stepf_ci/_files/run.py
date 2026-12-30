@@ -18,46 +18,33 @@
 from config0_publisher.terraform import TFConstructor
 
 
-def run(workflowargs):
+def run(wf):
     """Declare the Step Functions state machine for webhook-triggered builds."""
-    workflow = newWorkflow(workflowargs)
 
-    workflow.parse.add_required(key="step_function_name",
-                                tags="tfvar",
-                                types="str")
+    step_function_name = wf.required("step_function_name", tags="tfvar", types="str")
+    wf.required("ci_environment", tags="tfvar,db", types="str")
+    aws_default_region = wf.optional("aws_default_region",
+                                     default="us-east-1",
+                                     tags="tfvar,resource,db,tf_exec_env",
+                                     types="str")
 
-    workflow.parse.add_required(key="ci_environment",
-                                tags="tfvar,db",
-                                types="str")
-
-    workflow.parse.add_optional(key="aws_default_region",
-                                default="us-east-1",
-                                tags="tfvar,resource,db,tf_exec_env",
-                                types="str")
-
-    workflow.add_execgroup(
+    wf.add_execgroup(
         "config0-hub:::devops-solutions::codebuild_ci_stepf", "tf_execgroup"
     )
-    workflow.add_subworkflow('config0-hub:::config0_core::tf_executor')
+    wf.add_subworkflow('config0-hub:::config0_core::tf_executor')
 
-    workflow.init_variables()
-    workflow.init_execgroups()
-    workflow.init_subworkflows()
-
-    tf = TFConstructor(workflow=workflow,
+    tf = TFConstructor(workflow=wf,
                        provider="aws",
-                       execgroup_name=workflow.tf_execgroup.name,
-                       resource_name=workflow.step_function_name,
+                       execgroup_name=wf.execgroups.tf_execgroup.name,
+                       resource_name=step_function_name,
                        resource_type="step_function")
 
     # Record the base name. Terraform prefixes the state machine with ci_environment.
     tf.include(values={
-        "aws_default_region": workflow.aws_default_region,
-        "step_func": workflow.step_function_name
+        "aws_default_region": aws_default_region,
+        "step_func": step_function_name
     })
 
     tf.output(keys=["role_arn", "arn"])
 
-    workflow.tf_executor.insert(display=True, **tf.get())
-
-    return workflow.get_results()
+    wf.workflows.tf_executor.insert(display=True, **tf.get())

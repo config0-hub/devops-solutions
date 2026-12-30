@@ -22,80 +22,61 @@ class Main(newSchedWorkflow):
 
     def __init__(self, workflowargs):
         newSchedWorkflow.__init__(self, workflowargs)
-
-        # Add default variables
-        self.parse.add_required(key="ci_environment",
-                                types="str",
-                                default="config0-eval")
-
-        self.parse.add_optional(key="aws_default_region",
-                                types="str",
-                                default="us-east-1")
-
-        # this is required to make the buckets unique
-        self.parse.add_optional(key="suffix_id",
-                                types="str")
-
-        self.parse.add_optional(key="suffix_length",
-                                types="int",
-                                default="4")
-
-        self.parse.add_optional(key="cloud_tags_hash",
-                                types="str")
-
-        self.parse.add_optional(key="bucket_acl",
-                                types="str",
-                                default="private")
-
-        self.parse.add_optional(key="bucket_expire_days",
-                                types="int",
-                                default="7")
-
-        self.parse.add_optional(key="runtime",
-                                types="str",
-                                default="python3.11")
-
+        wf = self.wf
         # Add subworkflow
-        self.workflow.add_subworkflow("config0-hub:::aws_storage::aws_s3_bucket")
-        self.workflow.add_subworkflow("config0-hub:::aws_storage::aws_dynamodb")
-        self.workflow.add_subworkflow("config0-hub:::aws::aws-lambda-python-codebuild", "py_lambda")
-        self.workflow.add_subworkflow("config0-hub:::aws_networking::apigw_lambda-integ", "apigw")
-        self.workflow.add_subworkflow("config0-hub:::devops-solutions::codebuild_stepf_ci")
-        self.workflow.add_subworkflow("config0-hub:::devops-solutions::codebuild_complete_trigger",
-                                      "sns_subscription")
+        wf.add_subworkflow("config0-hub:::aws_storage::aws_s3_bucket")
+        wf.add_subworkflow("config0-hub:::aws_storage::aws_dynamodb")
+        wf.add_subworkflow("config0-hub:::aws::aws-lambda-python-codebuild", "py_lambda")
+        wf.add_subworkflow("config0-hub:::aws_networking::apigw_lambda-integ", "apigw")
+        wf.add_subworkflow("config0-hub:::devops-solutions::codebuild_stepf_ci")
+        wf.add_subworkflow("config0-hub:::devops-solutions::codebuild_complete_trigger", "sns_subscription")
 
         # this is lock versioning of execgroups
-        self.workflow.add_execgroup("config0-hub:::github::lambda_trigger_stepf")
-        self.workflow.add_execgroup("config0-hub:::github::lambda_codebuild_ci")
-        self.workflow.init_execgroups()
-        self.workflow.init_subworkflows()
+        wf.add_execgroup("config0-hub:::github::lambda_trigger_stepf")
+        wf.add_execgroup("config0-hub:::github::lambda_codebuild_ci")
 
     def _setup_vars(self):
+        wf = self.wf
+        # Add default variables
+        wf.required("ci_environment", types="str", default="config0-eval")
+        wf.optional("aws_default_region", types="str", default="us-east-1")
 
-        self.workflow.init_variables()
-        self.workflow.set_variable("lambda_layers", f"arn:aws:lambda:{self.workflow.aws_default_region}:553035198032:layer:git-lambda2:8")
+        # this is required to make the buckets unique
+        wf.optional("suffix_id", types="str")
+        wf.optional("suffix_length", types="int", default="4")
+        wf.optional("cloud_tags_hash", types="str")
+        wf.optional("bucket_acl", types="str", default="private")
+        wf.optional("bucket_expire_days", types="int", default="7")
+        wf.optional("runtime", types="str", default="python3.11")
+
+        wf.vars.lambda_layers = (
+            f"arn:aws:lambda:{wf.vars.aws_default_region}:553035198032:layer:git-lambda2:8"
+        )
 
     def _determine_suffix_id(self):
-        if self.workflow.get_attr("suffix_id"):
-            return str(self.workflow.suffix_id).lower()
+        wf = self.wf
+        if wf.get_attr("suffix_id"):
+            return str(wf.vars.suffix_id).lower()
 
-        return self.workflow.serialize(self.workflow.ci_environment, json=False)[0:int(self.workflow.suffix_length)].lower()
+        return wf.serialize(wf.vars.ci_environment, json=False)[0:int(wf.vars.suffix_length)].lower()
 
     def _set_cloud_tag_hash(self):
+        wf = self.wf
         # cloud_tags_hash is optional: unset means no caller tags.
-        if self.workflow.get_attr("cloud_tags_hash"):
-            cloud_tags = self.workflow.deserialize(self.workflow.cloud_tags_hash, json=True)
+        if wf.get_attr("cloud_tags_hash"):
+            cloud_tags = wf.deserialize(wf.vars.cloud_tags_hash, json=True)
         else:
             cloud_tags = {}
 
         cloud_tags.update({
-            "ci_environment": self.workflow.ci_environment
+            "ci_environment": wf.vars.ci_environment
         })
 
-        return self.workflow.serialize(cloud_tags, json=False)
+        return wf.serialize(cloud_tags, json=False)
 
     def _get_env_vars_lambda_hashes(self):
-        base_hash = self.workflow.serialize({"ENV": "build"}, json=False)
+        wf = self.wf
+        base_hash = wf.serialize({"ENV": "build"}, json=False)
 
         # this setting is for processing the webhook
         env_vars = {
@@ -106,25 +87,26 @@ class Main(newSchedWorkflow):
             "BUILD_SETTINGS": "ci-shared-settings"
         }
 
-        return base_hash, self.workflow.serialize(env_vars, json=False)
+        return base_hash, wf.serialize(env_vars, json=False)
 
     def _s3(self, cloud_tags_hash):
+        wf = self.wf
         suffix_id = self._determine_suffix_id()
 
-        if "_" in self.workflow.ci_environment:
+        if "_" in wf.vars.ci_environment:
             msg = "Cannot use underscores (Only hyphens) in the ci_environment"
             raise Exception(msg)
 
         # perm shared bucket
-        s3_bucket = f"ci-shared-{self.workflow.ci_environment}-{suffix_id}"
+        s3_bucket = f"ci-shared-{wf.vars.ci_environment}-{suffix_id}"
 
         arguments = {
             "bucket": s3_bucket,
-            "acl": self.workflow.bucket_acl,
+            "acl": wf.vars.bucket_acl,
             "cloud_tags_hash": cloud_tags_hash,
             "force_destroy": "true",
             "enable_lifecycle": "false",
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
         human_description = f"Create s3 bucket {s3_bucket}"
@@ -134,20 +116,19 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        self.workflow.aws_s3_bucket.insert(display=True,
-                                           **inputargs)
+        wf.workflows.aws_s3_bucket.insert(display=True, **inputargs)
 
         # temp shared bucket
-        s3_bucket = f"ci-shared-{self.workflow.ci_environment}-{suffix_id}-tmp"
+        s3_bucket = f"ci-shared-{wf.vars.ci_environment}-{suffix_id}-tmp"
 
         arguments = {
             "bucket": s3_bucket,
-            "acl": self.workflow.bucket_acl,
+            "acl": wf.vars.bucket_acl,
             "cloud_tags_hash": cloud_tags_hash,
-            "expire_days": self.workflow.bucket_expire_days,
+            "expire_days": wf.vars.bucket_expire_days,
             "force_destroy": "true",
             "enable_lifecycle": "true",
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
         human_description = f"Create s3 bucket {s3_bucket}"
@@ -157,10 +138,10 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        self.workflow.aws_s3_bucket.insert(display=True,
-                                       **inputargs)
+        wf.workflows.aws_s3_bucket.insert(display=True, **inputargs)
 
     def _dynamodb(self, cloud_tags_hash):
+        wf = self.wf
         dynamodb_names = [
             "ci-shared-runs",
             "ci-shared-settings"
@@ -170,7 +151,7 @@ class Main(newSchedWorkflow):
             arguments = {
                 "dynamodb_name": dynamodb_name,
                 "cloud_tags_hash": cloud_tags_hash,
-                "aws_default_region": self.workflow.aws_default_region
+                "aws_default_region": wf.vars.aws_default_region
             }
 
             human_description = f"Create dynamodb {dynamodb_name}"
@@ -180,26 +161,28 @@ class Main(newSchedWorkflow):
                 "human_description": human_description
             }
 
-            self.workflow.aws_dynamodb.insert(display=True, **inputargs)
+            wf.workflows.aws_dynamodb.insert(display=True, **inputargs)
 
     def _get_log_policy(self):
+        wf = self.wf
         _statement = {
             "Action": [
                 "logs:CreateLogStream",
                 "logs:PutLogEvents"
             ],
             "Resource": ("arn:aws:logs:${aws_default_region}:${aws_account_id}:log-group:"
-                         f"/aws/lambda/{self.workflow.ci_environment}-*:*"),
+                         f"/aws/lambda/{wf.vars.ci_environment}-*:*"),
             "Effect": "Allow"
         }
 
         return _statement
 
     def _get_dynamodb_policy(self):
+        wf = self.wf
         dynamodb_name_runs = "ci-shared-runs"
         dynamodb_name_settings = "ci-shared-settings"
-        arn_dynamodb_name_runs = f"arn:aws:dynamodb:{self.workflow.aws_default_region}:" + '${aws_account_id}:table/' + dynamodb_name_runs
-        arn_dynamodb_name_settings = f"arn:aws:dynamodb:{self.workflow.aws_default_region}:" + '${aws_account_id}:table/' + dynamodb_name_settings
+        arn_dynamodb_name_runs = f"arn:aws:dynamodb:{wf.vars.aws_default_region}:" + '${aws_account_id}:table/' + dynamodb_name_runs
+        arn_dynamodb_name_settings = f"arn:aws:dynamodb:{wf.vars.aws_default_region}:" + '${aws_account_id}:table/' + dynamodb_name_settings
 
         _statement = {
             "Effect": "Allow",
@@ -350,6 +333,7 @@ class Main(newSchedWorkflow):
         return _statement
 
     def _get_policy_template_hash(self):
+        wf = self.wf
         statements = []
 
         _statement = {"Action": ["ssm:*"],
@@ -366,9 +350,10 @@ class Main(newSchedWorkflow):
         policy = {"Version": "2012-10-17",
                  "Statement": statements}
 
-        return self.workflow.serialize(policy, json=False)
+        return wf.serialize(policy, json=False)
 
     def _get_stepf_policy_template_hash(self):
+        wf = self.wf
         statements = [self._get_log_policy()]
         statements.append(self._get_dynamodb_policy())
         statements.extend(self._get_s3_policies())
@@ -378,35 +363,41 @@ class Main(newSchedWorkflow):
         policy = {"Version": "2012-10-17",
                  "Statement": statements}
 
-        return self.workflow.serialize(policy, json=False)
+        return wf.serialize(policy, json=False)
 
     def _get_s3_bucket(self):
+        wf = self.wf
         suffix_id = self._determine_suffix_id()
-        s3_bucket = f"ci-shared-{self.workflow.ci_environment}-{suffix_id}"
+        s3_bucket = f"ci-shared-{wf.vars.ci_environment}-{suffix_id}"
 
         return s3_bucket
 
     def _get_stepf_name(self):
-        return f"{self.workflow.ci_environment}-codebuild-stepf-ci"
+        wf = self.wf
+        return f"{wf.vars.ci_environment}-codebuild-stepf-ci"
 
     def _get_stepf_arn(self):
+        wf = self.wf
         stepf_name = self._get_stepf_name()
 
-        _info = self.workflow.get_resource(name=stepf_name,
-                                       resource_type="step_function",
-                                       match={"aws_account_id": os.environ["TARGET_AWS_ACCOUNT"]},
-                                       must_be_one=True)[0]
+        _info = wf.get_resource(
+            name=stepf_name,
+            resource_type="step_function",
+            match={"aws_account_id": os.environ["TARGET_AWS_ACCOUNT"]},
+            must_be_one=True,
+        )[0]
 
         return _info["arn"]
 
     def _stepf(self, cloud_tags_hash):
+        wf = self.wf
         stepf_name = self._get_stepf_name()
 
         arguments = {
             "step_function_name": stepf_name,
-            "ci_environment": self.workflow.ci_environment,
+            "ci_environment": wf.vars.ci_environment,
             "cloud_tags_hash": cloud_tags_hash,
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
         human_description = f"Create step function {stepf_name}"
@@ -417,13 +408,13 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        self.workflow.codebuild_stepf_ci.insert(display=True,
-                                            **inputargs)
+        wf.workflows.codebuild_stepf_ci.insert(display=True, **inputargs)
 
         return
 
     def _lambda(self, cloud_tags_hash):
-        self.workflow.set_parallel()
+        wf = self.wf
+        wf.set_parallel()
 
         s3_bucket = self._get_s3_bucket()
         policy_template_hash = self._get_policy_template_hash()
@@ -431,24 +422,24 @@ class Main(newSchedWorkflow):
 
         # The Lambda build child's own locks do not name this parent's
         # execgroup, so pass the locked full-form FQN, not the authored name.
-        codebuild_ci_execgroup = self.workflow.get_locked_asset(
-            execgroup=self.workflow.lambda_codebuild_ci.name)
+        codebuild_ci_execgroup = wf.get_locked_asset(
+            execgroup=wf.execgroups.lambda_codebuild_ci.name)
 
         base_arguments = {
             "s3_bucket": s3_bucket,
-            "runtime": self.workflow.runtime,
+            "runtime": wf.vars.runtime,
             "policy_template_hash": policy_template_hash,
             "manage_log_group": True,
             "lambda_env_vars_hash": base_env_vars_hash,
             "cloud_tags_hash": cloud_tags_hash,
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
-        if self.workflow.lambda_layers:
-            base_arguments["lambda_layers"] = self.workflow.lambda_layers
+        if wf.vars.lambda_layers:
+            base_arguments["lambda_layers"] = wf.vars.lambda_layers
 
         # Create webhook processing lambda
-        lambda_name = f"{self.workflow.ci_environment}-process-webhook"
+        lambda_name = f"{wf.vars.ci_environment}-process-webhook"
         handler = "app_webhook.handler"
 
         arguments = base_arguments.copy()
@@ -466,15 +457,15 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        self.workflow.py_lambda.insert(display=True, **inputargs)
+        wf.workflows.py_lambda.insert(display=True, **inputargs)
 
         # Create other lambda functions
         lambda_params = {
-            f"{self.workflow.ci_environment}-trigger-codebuild": ["app_codebuild.handler",
+            f"{wf.vars.ci_environment}-trigger-codebuild": ["app_codebuild.handler",
                                                               codebuild_ci_execgroup],
-            f"{self.workflow.ci_environment}-pkgcode-to-s3": ["app_s3.handler",
+            f"{wf.vars.ci_environment}-pkgcode-to-s3": ["app_s3.handler",
                                                           codebuild_ci_execgroup],
-            f"{self.workflow.ci_environment}-check-codebuild": ["app_check_build.handler",
+            f"{wf.vars.ci_environment}-check-codebuild": ["app_check_build.handler",
                                                             codebuild_ci_execgroup]
         }
 
@@ -493,18 +484,19 @@ class Main(newSchedWorkflow):
                 "human_description": human_description
             }
 
-            self.workflow.py_lambda.insert(display=True, **inputargs)
+            wf.workflows.py_lambda.insert(display=True, **inputargs)
 
-        self.workflow.unset_parallel()
+        wf.unset_parallel()
 
     # job definitions are prefixed with run_
     def run_setup(self):
+        wf = self.wf
         self._setup_vars()
-        self.workflow.verify_variables()
+        wf.verify_variables()
         cloud_tags_hash = self._set_cloud_tag_hash()
 
         # set parallel
-        self.workflow.set_parallel()
+        wf.set_parallel()
 
         # create s3 buckets
         self._s3(cloud_tags_hash)
@@ -517,8 +509,9 @@ class Main(newSchedWorkflow):
         return True
 
     def run_lambda_stepf(self):
+        wf = self.wf
         self._setup_vars()
-        self.workflow.verify_variables()
+        wf.verify_variables()
         cloud_tags_hash = self._set_cloud_tag_hash()
 
         self._lambda(cloud_tags_hash)
@@ -526,8 +519,9 @@ class Main(newSchedWorkflow):
         return True
 
     def run_trigger_stepf(self):
+        wf = self.wf
         self._setup_vars()
-        self.workflow.verify_variables()
+        wf.verify_variables()
         cloud_tags_hash = self._set_cloud_tag_hash()
 
         s3_bucket = self._get_s3_bucket()
@@ -535,29 +529,29 @@ class Main(newSchedWorkflow):
 
         arguments = {
             "s3_bucket": s3_bucket,
-            "runtime": self.workflow.runtime,
+            "runtime": wf.vars.runtime,
             "policy_template_hash": self._get_stepf_policy_template_hash(),
             "manage_log_group": True,
-            "lambda_env_vars_hash": self.workflow.serialize({
+            "lambda_env_vars_hash": wf.serialize({
                 "DYNAMODB_TABLE_RUNS": "ci-shared-runs",
                 "DYNAMODB_TABLE_SETTINGS": "ci-shared-settings",
                 "STATE_MACHINE_ARN": stepf_arn
             }, json=False),
             "cloud_tags_hash": cloud_tags_hash,
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
-        if self.workflow.lambda_layers:
-            arguments["lambda_layers"] = self.workflow.lambda_layers
+        if wf.vars.lambda_layers:
+            arguments["lambda_layers"] = wf.vars.lambda_layers
 
-        lambda_name = f"{self.workflow.ci_environment}-lambda_trigger_stepf"
+        lambda_name = f"{wf.vars.ci_environment}-lambda_trigger_stepf"
         handler = "app.handler"
 
         arguments.update({
             "lambda_name": lambda_name,
             "handler": handler,
-            "config0_lambda_execgroup_name": self.workflow.get_locked_asset(
-                execgroup=self.workflow.lambda_trigger_stepf.name)
+            "config0_lambda_execgroup_name": wf.get_locked_asset(
+                execgroup=wf.execgroups.lambda_trigger_stepf.name)
         })
 
         human_description = f"Create lambda function {lambda_name}"
@@ -567,23 +561,24 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        self.workflow.py_lambda.insert(display=True, **inputargs)
+        wf.workflows.py_lambda.insert(display=True, **inputargs)
 
     def run_apigw(self):
+        wf = self.wf
         self._setup_vars()
-        self.workflow.verify_variables()
+        wf.verify_variables()
 
         cloud_tags_hash = self._set_cloud_tag_hash()
-        apigateway_name = f"ci-shared-{self.workflow.ci_environment}"
+        apigateway_name = f"ci-shared-{wf.vars.ci_environment}"
 
         # will trigger the lambda function that will trigger the step function
-        lambda_name = f"{self.workflow.ci_environment}-lambda_trigger_stepf"
+        lambda_name = f"{wf.vars.ci_environment}-lambda_trigger_stepf"
 
         arguments = {
             "apigateway_name": apigateway_name,
             "cloud_tags_hash": cloud_tags_hash,
             "lambda_name": lambda_name,
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
         human_description = f"Create API gateway {apigateway_name}"
@@ -593,15 +588,16 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        return self.workflow.apigw.insert(display=True, **inputargs)
+        return wf.workflows.apigw.insert(display=True, **inputargs)
 
     def run_sns_subscription(self):
+        wf = self.wf
         self._setup_vars()
-        self.workflow.verify_variables()
+        wf.verify_variables()
 
-        lambda_name = f"{self.workflow.ci_environment}-check-codebuild"
-        trigger = f"{self.workflow.ci_environment}-trigger-codebuild"
-        topic_name = f"{self.workflow.ci_environment}-codebuild-complete-trigger"
+        lambda_name = f"{wf.vars.ci_environment}-check-codebuild"
+        trigger = f"{wf.vars.ci_environment}-trigger-codebuild"
+        topic_name = f"{wf.vars.ci_environment}-codebuild-complete-trigger"
 
         cloud_tags_hash = self._set_cloud_tag_hash()
 
@@ -610,17 +606,17 @@ class Main(newSchedWorkflow):
             "initiator": f"{trigger}-lambda-role/{trigger}",
             "cloud_tags_hash": cloud_tags_hash,
             "topic_name": topic_name,
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
-        human_description = f"Create Codebuild SNS subscription for {self.workflow.ci_environment}"
+        human_description = f"Create Codebuild SNS subscription for {wf.vars.ci_environment}"
         inputargs = {
             "arguments": arguments,
             "automation_phase": "infrastructure",
             "human_description": human_description
         }
 
-        return self.workflow.sns_subscription.insert(display=True, **inputargs)
+        return wf.workflows.sns_subscription.insert(display=True, **inputargs)
 
     def run(self):
         self.add_job("setup")

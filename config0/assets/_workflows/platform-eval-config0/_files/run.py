@@ -15,7 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
-def run(workflowargs):
+def run(wf):
 
     from copy import deepcopy
 
@@ -24,12 +24,7 @@ def run(workflowargs):
     for the starting out guide
     '''
 
-    # instantiate authoring workflow
-    workflow = newWorkflow(workflowargs)
-
-    # important to classify this workflow
-    # as a platform workflow/configuration
-    workflow.set_platform()
+    wf.set_platform()
 
     #####################################################
     # specific vars for platform
@@ -134,7 +129,7 @@ def run(workflowargs):
     network_vars_set_arguments_hash = {
         "name": "network_vars_set_arguments_hash",
         "values": {
-            "arguments_hash": workflow.serialize(_network_vars_arguments, json=False),
+            "arguments_hash": wf.serialize(_network_vars_arguments, json=False),
         }
     }
 
@@ -192,7 +187,7 @@ def run(workflowargs):
     netvars_set_arguments_hash = {
         "name": "netvars_set_arguments_hash",
         "values": {
-            "netvars_set_arguments_hash": workflow.serialize(_network_vars_arguments, json=False)
+            "netvars_set_arguments_hash": wf.serialize(_network_vars_arguments, json=False)
         }
     }
 
@@ -372,172 +367,172 @@ def run(workflowargs):
 
     # Individual IaCs
     # vpc/network_vars_set for vpc setting
-    workflow.add_subworkflow('config0-hub:::aws_networking::aws_vpc_simple',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 vpc_info,
-                                 network_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_networking::aws_vpc_simple',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           vpc_info,
+                           network_vars
+                       ],
+                       inputvars=["infracost"])
 
     # related to mostly vpc
-    workflow.add_subworkflow('config0-hub:::config0_core::network_vars_set',
-                             arguments=[
-                                 cloud_tags_hash,
-                                 network_vars_set_labels_hash,
-                                 network_vars_set_arguments_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 aws_base_network,
-                                 vpc_info,
-                                 sg_info
-                             ])
+    wf.add_subworkflow('config0-hub:::config0_core::network_vars_set',
+                       arguments=[
+                           cloud_tags_hash,
+                           network_vars_set_labels_hash,
+                           network_vars_set_arguments_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           aws_base_network,
+                           vpc_info,
+                           sg_info
+                       ])
 
     # ci with aws codebuild
-    workflow.add_subworkflow('config0-hub:::devops-solutions::setup_codebuild_ci',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::devops-solutions::setup_codebuild_ci',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       inputvars=["infracost"])
 
-    workflow.add_subworkflow('config0-hub:::devops-solutions::add_codebuild_ci',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::devops-solutions::add_codebuild_ci',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars
+                       ],
+                       inputvars=["infracost"])
 
-    workflow.add_subworkflow('config0-hub:::aws_networking::aws_nat_inst_vpc',  # nat instance (instead of nat gw)
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_networking::aws_nat_inst_vpc',  # nat instance (instead of nat gw)
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars
+                       ],
+                       inputvars=["infracost"])
 
-    workflow.add_subworkflow('config0-hub:::aws_networking::aws_nat_vpc',  # aws nat gateway saas
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_networking::aws_nat_vpc',  # aws nat gateway saas
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars
+                       ],
+                       inputvars=["infracost"])
 
     # aws stateful workflows
-    workflow.add_subworkflow('config0-hub:::aws_storage::aws_rds',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_storage::aws_rds',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars
+                       ],
+                       inputvars=["infracost"])
 
-    workflow.add_subworkflow('config0-hub:::mongodb::mongodb_replica_on_ec2',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash,
-                                 mongodb_replica_arguments
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars,
-                                 keypair_vars,
-                                 install_vars
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::mongodb::mongodb_replica_on_ec2',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash,
+                           mongodb_replica_arguments
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars,
+                           keypair_vars,
+                           install_vars
+                       ],
+                       inputvars=["infracost"])
 
     # aws kubernetes
-    workflow.add_subworkflow('config0-hub:::aws_eks::aws_eks',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             selectors=[
-                                 network_vars,
-                                 eks_info
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_eks::aws_eks',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       selectors=[
+                           network_vars,
+                           eks_info
+                       ],
+                       inputvars=["infracost"])
 
     # aws kubernetes v2 (EKS with External DNS and ArgoCD)
-    workflow.add_subworkflow('config0-hub:::aws_eks::aws_eks2',
-                             arguments=[
-                                 aws_default_region_args,
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 aws_cloud
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow('config0-hub:::aws_eks::aws_eks2',
+                       arguments=[
+                           aws_default_region_args,
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           aws_cloud
+                       ],
+                       inputvars=["infracost"])
 
     # digital ocean
-    workflow.add_subworkflow("config0-hub:::do::jenkins_on_do",
-                             arguments=[
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 do_cloud
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow("config0-hub:::do::jenkins_on_do",
+                       arguments=[
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           do_cloud
+                       ],
+                       inputvars=["infracost"])
 
-    workflow.add_subworkflow("config0-hub:::do::doks",
-                             arguments=[
-                                 cloud_tags_hash
-                             ],
-                             labels=[
-                                 general,
-                                 do_cloud
-                             ],
-                             inputvars=["infracost"])
+    wf.add_subworkflow("config0-hub:::do::doks",
+                       arguments=[
+                           cloud_tags_hash
+                       ],
+                       labels=[
+                           general,
+                           do_cloud
+                       ],
+                       inputvars=["infracost"])
 
     env_selectors = deepcopy([
         network_vars,
@@ -554,20 +549,20 @@ def run(workflowargs):
         # records this run writes - always a forward reference at parent dispatch
         selector["match"]["expect"] = {"optional": True}
 
-    workflow.add_subworkflow('config0-hub:::devops-solutions::env_sql',
-                             arguments=[
-                                 aws_default_region_args,
-                                 env_cloud_tags_hash,
-                                 env_sql_arguments,
-                                 netvars_set_arguments_hash,
-                                 env_netvars_set_labels_hash
-                             ],
-                             labels=[
-                                 env_general
-                             ],
-                             selectors=env_selectors,
-                             inputvars=["infracost"],
-                             at_launch=["labels", "selectors"])
+    wf.add_subworkflow('config0-hub:::devops-solutions::env_sql',
+                       arguments=[
+                           aws_default_region_args,
+                           env_cloud_tags_hash,
+                           env_sql_arguments,
+                           netvars_set_arguments_hash,
+                           env_netvars_set_labels_hash
+                       ],
+                       labels=[
+                           env_general
+                       ],
+                       selectors=env_selectors,
+                       inputvars=["infracost"],
+                       at_launch=["labels", "selectors"])
 
     # env_nosql also reads the two server-config prerequisites, which match
     # records that ALREADY exist and must NOT carry the launching run_definition's
@@ -584,21 +579,17 @@ def run(workflowargs):
         selector["at_launch"] = {"labels": {"fields": {"_": {"insert": "*"}}}}
     env_nosql_selectors += [keypair_vars, install_vars]
 
-    workflow.add_subworkflow('config0-hub:::devops-solutions::env_nosql',
-                             arguments=[
-                                 aws_default_region_args,
-                                 nosql_cloud_tags_hash,
-                                 env_nosql_arguments,
-                                 netvars_set_arguments_hash,
-                                 nosql_netvars_set_labels_hash
-                             ],
-                             labels=[
-                                 nosql_general
-                             ],
-                             selectors=env_nosql_selectors,
-                             inputvars=["infracost"],
-                             at_launch=["labels"])
-
-    workflow.init_subworkflows()
-
-    return workflow.get_results()
+    wf.add_subworkflow('config0-hub:::devops-solutions::env_nosql',
+                       arguments=[
+                           aws_default_region_args,
+                           nosql_cloud_tags_hash,
+                           env_nosql_arguments,
+                           netvars_set_arguments_hash,
+                           nosql_netvars_set_labels_hash
+                       ],
+                       labels=[
+                           nosql_general
+                       ],
+                       selectors=env_nosql_selectors,
+                       inputvars=["infracost"],
+                       at_launch=["labels"])

@@ -18,49 +18,33 @@
 from config0_publisher.terraform import TFConstructor
 
 
-def run(workflowargs):
+def run(wf):
     """Route CodeBuild completion events through SNS to a Lambda function."""
-    workflow = newWorkflow(workflowargs)
 
-    workflow.parse.add_required(key="topic_name",
-                                tags="tfvar",
-                                types="str")
+    topic_name = wf.required("topic_name", tags="tfvar", types="str")
+    wf.required("lambda_name", tags="tfvar", types="str")
+    wf.optional("initiator", tags="tfvar", types="str")
+    aws_default_region = wf.optional("aws_default_region",
+                                     default="us-east-1",
+                                     tags="tfvar,resource,db,tf_exec_env",
+                                     types="str")
 
-    workflow.parse.add_required(key="lambda_name",
-                                tags="tfvar",
-                                types="str")
-
-    workflow.parse.add_optional(key="initiator",
-                                tags="tfvar",
-                                types="str")
-
-    workflow.parse.add_optional(key="aws_default_region",
-                                default="us-east-1",
-                                tags="tfvar,resource,db,tf_exec_env",
-                                types="str")
-
-    workflow.add_execgroup(
+    wf.add_execgroup(
         "config0-hub:::aws::codebuild_evntbrdg_sns_lambda", "tf_execgroup"
     )
-    workflow.add_subworkflow('config0-hub:::config0_core::tf_executor')
+    wf.add_subworkflow('config0-hub:::config0_core::tf_executor')
 
-    workflow.init_variables()
-    workflow.init_execgroups()
-    workflow.init_subworkflows()
-
-    tf = TFConstructor(workflow=workflow,
+    tf = TFConstructor(workflow=wf,
                        provider="aws",
-                       execgroup_name=workflow.tf_execgroup.name,
-                       resource_name=workflow.topic_name,
+                       execgroup_name=wf.execgroups.tf_execgroup.name,
+                       resource_name=topic_name,
                        resource_type="sns_topic_subscription")
 
     tf.include(values={
-        "aws_default_region": workflow.aws_default_region,
-        "topic_name": workflow.topic_name,
+        "aws_default_region": aws_default_region,
+        "topic_name": topic_name,
     })
 
     tf.output(keys=["sns_topic_arn", "cloudwatch_arn", "endpoint"])
 
-    workflow.tf_executor.insert(display=True, **tf.get())
-
-    return workflow.get_results()
+    wf.workflows.tf_executor.insert(display=True, **tf.get())

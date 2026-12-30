@@ -19,80 +19,63 @@ class Main(newSchedWorkflow):
 
     def __init__(self, workflowargs):
         newSchedWorkflow.__init__(self, workflowargs)
+        wf = self.wf
+        # add subworkflow
+        wf.add_subworkflow("config0-hub:::aws_networking::aws_vpc_simple")
+        wf.add_subworkflow("config0-hub:::config0_core::network_vars_set")
+        wf.add_subworkflow("config0-hub:::aws_networking::aws_nat_inst_vpc")
 
-        self.parse.add_optional(key="aws_default_region",
-                                default="eu-west-1",
-                                types="str")
-
-        self.parse.add_optional(key="cloud_tags_hash",
-                                types="str")
-
-        self.parse.add_optional(key="vars_set_arguments_hash",
-                                default=None,
-                                types="str")
-
-        self.parse.add_optional(key="vars_set_labels_hash",
-                                types="str")
-
-        self.parse.add_required(key="env_name",
-                                types="str")
-
-        self.parse.add_optional(key="eks_cluster",
-                                default="null",
-                                types="str")
+    def _declare_common_inputs(self):
+        wf = self.wf
+        wf.optional("aws_default_region", default="eu-west-1", types="str")
+        wf.optional("cloud_tags_hash", types="str")
+        wf.optional("vars_set_arguments_hash", default=None, types="str")
+        wf.optional("vars_set_labels_hash", types="str")
+        wf.required("env_name", types="str")
+        wf.optional("eks_cluster", default="null", types="str")
 
         # nat instance vars
-        self.parse.add_optional(key="vpc_id",
-                                default="null",
-                                types="str")
-
-        self.parse.add_optional(key="public_subnet_ids",
-                                types="str")
-
-        self.parse.add_optional(key="private_route_table_id",
-                                types="str")
+        wf.optional("vpc_id", default="null", types="str")
+        wf.optional("public_subnet_ids", types="str")
+        wf.optional("private_route_table_id", types="str")
 
         # sensible defaults
-        self.parse.add_optional(key="nat_instance_types",
-                                types="str",
-                                default="t3.nano,t3a.nano")
-
-        # add subworkflow
-        self.workflow.add_subworkflow("config0-hub:::aws_networking::aws_vpc_simple")
-        self.workflow.add_subworkflow("config0-hub:::config0_core::network_vars_set")
-        self.workflow.add_subworkflow("config0-hub:::aws_networking::aws_nat_inst_vpc")
-
-        self.workflow.init_subworkflows()
+        wf.optional("nat_instance_types", types="str", default="t3.nano,t3a.nano")
 
     def _get_vpc_name(self):
-        return f'{self.workflow.env_name}-vpc'
+        wf = self.wf
+        return f'{wf.vars.env_name}-vpc'
 
     def _get_default_eks_cluster_name(self):
-        return f'{self.workflow.env_name}-eks'
+        wf = self.wf
+        return f'{wf.vars.env_name}-eks'
 
     def _get_vars_set(self):
-        return f'{self.workflow.env_name}-network_vars_set'
+        wf = self.wf
+        return f'{wf.vars.env_name}-network_vars_set'
 
     def _set_cloud_tag_hash(self):
+        wf = self.wf
         # cloud_tags_hash is optional: unset means no caller tags.
-        if self.workflow.get_attr("cloud_tags_hash"):
-            cloud_tags = self.workflow.deserialize(self.workflow.cloud_tags_hash, json=True)
+        if wf.get_attr("cloud_tags_hash"):
+            cloud_tags = wf.deserialize(wf.vars.cloud_tags_hash, json=True)
         else:
             cloud_tags = {}
 
         cloud_tags.update({
-            "env_name": self.workflow.env_name,
-            "aws_default_region": self.workflow.aws_default_region
+            "env_name": wf.vars.env_name,
+            "aws_default_region": wf.vars.aws_default_region
         })
 
-        return self.workflow.serialize(cloud_tags, json=False)
+        return wf.serialize(cloud_tags, json=False)
 
     def run_vpc(self):
-        self.workflow.init_variables()
-        self.workflow.verify_variables()
+        wf = self.wf
+        self._declare_common_inputs()
+        wf.verify_variables()
 
-        if self.workflow.get_attr("eks_cluster"):
-            eks_cluster = self.workflow.eks_cluster
+        if wf.get_attr("eks_cluster"):
+            eks_cluster = wf.vars.eks_cluster
         else:
             eks_cluster = self._get_default_eks_cluster_name()  # default
 
@@ -102,7 +85,7 @@ class Main(newSchedWorkflow):
             "eks_cluster": eks_cluster,
             "publish_to_saas": True,
             "cloud_tags_hash": self._set_cloud_tag_hash(),
-            "aws_default_region": self.workflow.aws_default_region
+            "aws_default_region": wf.vars.aws_default_region
         }
 
         human_description = f'Create vpc "{vpc_name}"'
@@ -113,19 +96,20 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        return self.workflow.aws_vpc_simple.insert(display=True, **inputargs)
+        return wf.workflows.aws_vpc_simple.insert(display=True, **inputargs)
 
     def run_network_vars_set(self):
-        self.workflow.init_variables()
-        self.workflow.verify_variables()
+        wf = self.wf
+        self._declare_common_inputs()
+        wf.verify_variables()
 
         arguments = {
             "evaluate": False,
             "vars_set_name": self._get_vars_set()
         }
 
-        if self.workflow.vars_set_arguments_hash:
-            arguments["arguments_hash"] = self.workflow.vars_set_arguments_hash
+        if wf.vars.vars_set_arguments_hash:
+            arguments["arguments_hash"] = wf.vars.vars_set_arguments_hash
 
         # Human decision 2026-09-12 (run williaumwu_gvrrsw, run_definition envsql-track):
         # "It doesn't mean that it's a necessary requirement, but we're going to
@@ -138,8 +122,8 @@ class Main(newSchedWorkflow):
         # this run's own cloud-tag source (the same one run_vpc and
         # run_nat_instance already stamp on their resources) rather than
         # invent a new label.
-        if self.workflow.get_attr("vars_set_labels_hash"):
-            arguments["labels_hash"] = self.workflow.vars_set_labels_hash
+        if wf.get_attr("vars_set_labels_hash"):
+            arguments["labels_hash"] = wf.vars.vars_set_labels_hash
         else:
             arguments["labels_hash"] = self._set_cloud_tag_hash()
 
@@ -151,28 +135,29 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        return self.workflow.network_vars_set.insert(display=True, **inputargs)
+        return wf.workflows.network_vars_set.insert(display=True, **inputargs)
 
     def run_nat_instance(self):
-        self.workflow.init_variables()
-        self.workflow.verify_variables()
+        wf = self.wf
+        self._declare_common_inputs()
+        wf.verify_variables()
 
         for req_key in ["vpc_id", "public_subnet_ids", "private_route_table_id"]:
-            if self.workflow.get_attr(req_key):
+            if wf.get_attr(req_key):
                 continue
             raise Exception(f'nat instance requires argument "{req_key}"')
 
         arguments = {
             "cloud_tags_hash": self._set_cloud_tag_hash(),
-            "service_name": self.workflow.env_name,
-            "instance_types": self.workflow.nat_instance_types,
-            "public_subnet_ids": self.workflow.public_subnet_ids,
-            "private_route_table_id": self.workflow.private_route_table_id,
-            "vpc_id": self.workflow.vpc_id,
-            "aws_default_region": self.workflow.aws_default_region
+            "service_name": wf.vars.env_name,
+            "instance_types": wf.vars.nat_instance_types,
+            "public_subnet_ids": wf.vars.public_subnet_ids,
+            "private_route_table_id": wf.vars.private_route_table_id,
+            "vpc_id": wf.vars.vpc_id,
+            "aws_default_region": wf.vars.aws_default_region
         }
 
-        human_description = f'Create NAT instance "{self.workflow.env_name}"'
+        human_description = f'Create NAT instance "{wf.vars.env_name}"'
 
         inputargs = {
             "arguments": arguments,
@@ -180,10 +165,11 @@ class Main(newSchedWorkflow):
             "human_description": human_description
         }
 
-        return self.workflow.aws_nat_inst_vpc.insert(display=True, **inputargs)
+        return wf.workflows.aws_nat_inst_vpc.insert(display=True, **inputargs)
 
     def run(self):
-        self.workflow.unset_parallel()
+        wf = self.wf
+        wf.unset_parallel()
         self.add_job("vpc")
         self.add_job("network_vars_set")
         self.add_job("nat_instance")

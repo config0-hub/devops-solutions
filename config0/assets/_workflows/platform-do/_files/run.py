@@ -16,18 +16,13 @@
 """
 
 
-def run(workflowargs):
+def run(wf):
     '''
     This is platform versioning example
     for the starting out guide
     '''
 
-    # instantiate authoring workflow
-    workflow = newWorkflow(workflowargs)
-
-    # important to classify this workflow
-    # as a platform workflow/configuration
-    workflow.set_platform()
+    wf.set_platform()
 
     billing_tag = "eval-config0-2024"
 
@@ -41,7 +36,7 @@ def run(workflowargs):
     cloud_tags = {
         "name": "cloud_tags",
         "values": {
-            "cloud_tags_hash": workflow.serialize({
+            "cloud_tags_hash": wf.serialize({
                 **general_labels,
                 "billing": billing_tag
             }, json=False)
@@ -63,20 +58,16 @@ def run(workflowargs):
     }
 
     # digital ocean
-    workflow.add_subworkflow("config0-hub:::do::jenkins_on_do",
-                             arguments=[cloud_tags],
-                             labels=[
-                                 general,
-                                 do_cloud
-                             ])
+    wf.add_subworkflow("config0-hub:::do::jenkins_on_do",
+                       arguments=[cloud_tags],
+                       labels=[
+                           general,
+                           do_cloud
+                       ])
 
-    workflow.add_subworkflow("config0-hub:::do::doks",
-                             arguments=[cloud_tags],
-                             labels=[
-                                 general,
-                                 do_cloud
-                             ])
-
-    workflow.init_subworkflows()
-
-    return workflow.get_results()
+    wf.add_subworkflow("config0-hub:::do::doks",
+                       arguments=[cloud_tags],
+                       labels=[
+                           general,
+                           do_cloud
+                       ])
