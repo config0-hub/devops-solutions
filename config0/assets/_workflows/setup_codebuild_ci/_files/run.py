@@ -58,7 +58,7 @@ class Main(newSchedWorkflow):
         if wf.get_attr("suffix_id"):
             return str(wf.vars.suffix_id).lower()
 
-        return wf.serialize(wf.vars.ci_environment, json=False)[0:int(wf.vars.suffix_length)].lower()
+        return wf.serialize(wf.vars.ci_environment, json=False)[0:int(wf.vars.suffix_length)].rstrip("=").lower()
 
     def _set_cloud_tag_hash(self):
         wf = self.wf

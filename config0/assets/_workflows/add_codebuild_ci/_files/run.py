@@ -88,7 +88,7 @@ class Main(newSchedWorkflow):
         if wf.get_attr("suffix_id"):
             return wf.vars.suffix_id.lower()
 
-        return wf.serialize(wf.vars.ci_environment, json=False)[0:int(wf.vars.suffix_length)].lower()
+        return wf.serialize(wf.vars.ci_environment, json=False)[0:int(wf.vars.suffix_length)].rstrip("=").lower()
 
     def _get_api_url(self):
         """
